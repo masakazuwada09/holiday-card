@@ -1,0 +1,127 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private Google-authenticated user profile stored under /users/{userId}.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID matching the document ID.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "User display name from Google profile.",
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Verified Google account email (PII, owner-only).",
+          "maxLength": 254
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Optional HTTPS avatar URL from Google profile.",
+          "maxLength": 1024
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set once on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every write."
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "HolidayCard": {
+      "title": "HolidayCard",
+      "description": "Private holiday card metadata created by a user under /users/{userId}/cards/{cardId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the card creator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tpl": {
+          "type": "string",
+          "enum": ["christmas", "holidays", "newyear"],
+          "description": "Selected 3D pop-up holiday card template identifier."
+        },
+        "to": {
+          "type": "string",
+          "description": "Recipient name.",
+          "maxLength": 40
+        },
+        "msg": {
+          "type": "string",
+          "description": "Card message body.",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "from": {
+          "type": "string",
+          "description": "Sender name.",
+          "maxLength": 40
+        },
+        "hasPhoto": {
+          "type": "boolean",
+          "description": "Whether a local photo was attached to the card preview."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp set once on creation."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every write."
+        }
+      },
+      "required": ["ownerId", "tpl", "to", "msg", "from", "hasPhoto", "createdAt", "updatedAt"]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "Pending manual payment claim (GCash or Bank Transfer) submitted by a user under /users/{userId}/paymentRequests/{reqId}.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128 },
+        "method": { "type": "string", "enum": ["gcash", "bank_transfer"] },
+        "reference": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "currency": { "type": "string", "minLength": 3, "maxLength": 3 },
+        "amount": { "type": "number" },
+        "country": { "type": "string", "minLength": 2, "maxLength": 2 },
+        "status": { "type": "string", "enum": ["pending"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "method", "reference", "currency", "amount", "country", "status", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile document containing Google account email PII."
+    },
+    "/users/{userId}/cards/{cardId}": {
+      "schema": { "$ref": "#/entities/HolidayCard" },
+      "description": "Owner-only subcollection of holiday cards created by the authenticated user."
+    },
+    "/users/{userId}/paymentRequests/{reqId}": {
+      "schema": { "$ref": "#/entities/PaymentRequest" },
+      "description": "Owner-only subcollection of pending manual GCash or bank transfer claims."
+    },
+    "/wallCards/{cardId}": {
+      "schema": { "$ref": "#/entities/HolidayCard" },
+      "description": "Public non-PII holiday wall gallery projection containing cards created by all users."
+    }
+  }
+}

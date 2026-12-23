@@ -1,0 +1,165 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isValidPhotoUrl(data) {
+      return !('photoURL' in data) || (
+        data.photoURL is string &&
+        data.photoURL.size() <= 1024 &&
+        (data.photoURL.size() == 0 || data.photoURL.matches('^https://.*'))
+      );
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.uid.matches('^[a-zA-Z0-9_\\-]+$') && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && data.email == request.auth.token.email
+        && isValidPhotoUrl(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHolidayCard(data, userId) {
+      return data.keys().hasAll(['ownerId', 'tpl', 'to', 'msg', 'from', 'hasPhoto', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'tpl', 'to', 'msg', 'from', 'hasPhoto', 'createdAt', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.tpl is string && data.tpl in ['christmas', 'holidays', 'newyear']
+        && data.to is string && data.to.size() <= 40
+        && data.msg is string && data.msg.size() >= 1 && data.msg.size() <= 500
+        && data.from is string && data.from.size() <= 40
+        && data.hasPhoto is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Owner-only user profile (isolates Google email PII)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'updatedAt']);
+      allow delete: if false;
+
+      // Owner-only holiday cards subcollection (Master Gate checks parent /users/{userId})
+      match /cards/{cardId} {
+        allow get: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && isValidHolidayCard(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && isValidHolidayCard(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['tpl', 'to', 'msg', 'from', 'hasPhoto', 'updatedAt']);
+        allow delete: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // Owner-only manual payment claims (GCash / Bank Transfer); status must be 'pending' and clients cannot self-approve.
+      match /paymentRequests/{reqId} {
+        allow get: if isValidId(userId)
+          && isValidId(reqId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow list: if isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(reqId)
+          && isOwner(userId)
+          && incoming().keys().hasAll(['ownerId', 'method', 'reference', 'currency', 'amount', 'country', 'status', 'createdAt'])
+          && incoming().keys().hasOnly(['ownerId', 'method', 'reference', 'currency', 'amount', 'country', 'status', 'createdAt'])
+          && incoming().ownerId == userId
+          && incoming().ownerId == request.auth.uid
+          && incoming().method is string && incoming().method in ['gcash', 'bank_transfer']
+          && incoming().reference is string && incoming().reference.size() >= 3 && incoming().reference.size() <= 100
+          && incoming().currency is string && incoming().currency.size() == 3
+          && incoming().amount is number && incoming().amount > 0 && incoming().amount <= 100000
+          && incoming().country is string && incoming().country.size() == 2
+          && incoming().status == 'pending'
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update, delete: if false;
+      }
+    }
+
+    // Public gallery projection of holiday cards (non-PII; no emails or avatars).
+    // Everyone can read cards on The Holiday Wall; only the verified owner can write their own card.
+    match /wallCards/{cardId} {
+      allow get, list: if true;
+      allow create: if isValidId(cardId)
+        && isVerified()
+        && isValidHolidayCard(incoming(), request.auth.uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(cardId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidHolidayCard(incoming(), request.auth.uid)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tpl', 'to', 'msg', 'from', 'hasPhoto', 'updatedAt']);
+      allow delete: if isValidId(cardId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

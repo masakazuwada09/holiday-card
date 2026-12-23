@@ -102,15 +102,34 @@ summary{cursor:pointer;color:var(--mut)}
 .crd-main img{flex:none;width:44px;height:54px;border-radius:6px;object-fit:cover}
 .crd-main b{display:block}
 .crd-main small{display:block;color:var(--mut);font-size:13px}
+.crd-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch}
 .crd-sub{grid-column:1/-1;display:flex;gap:18px;padding-left:56px;font-size:14px}
 .crd-sub .lnk{font-weight:500;color:var(--mut)}
 .crd-sub .lnk.danger{color:#f2a08a}
 .crd .linkbox{grid-column:1/-1;margin-top:0}
-.btn.sm{min-height:38px;padding:0 14px;font-size:14px}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
 .linkbox{display:block;width:100%;margin-top:8px;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:#0d2018;font-size:14px}
 .stp form{display:flex;gap:8px;flex-wrap:wrap}
 .stp input{flex:1 1 200px;min-height:46px;padding:0 13px;border-radius:11px;border:1px solid var(--line);background:#0d2018;font-size:16px}
 .danger{background:#5d1c22!important;border-color:#7d2a31!important;color:#ffd9d4}
+/* lifetime pass */
+.pay-card{border:1px solid rgba(217,178,94,.42);border-radius:16px;padding:18px;margin:18px 0 0;background:linear-gradient(160deg,rgba(217,178,94,.08),rgba(13,32,24,.72))}
+.pay-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
+.pay-head h2{margin:0;font-size:20px;color:var(--snow)}
+.pay-tag{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--gold2)}
+.pay-price-row{display:flex;align-items:baseline;gap:8px;margin:8px 0 14px;min-height:38px}
+.pay-price{font:600 32px/1.1 Fraunces,Georgia,serif;color:var(--gold2)}
+.pay-meta{font-size:13px;color:var(--mut)}
+.skel{display:inline-block;height:30px;width:136px;border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.06) 25%,rgba(255,255,255,.16) 50%,rgba(255,255,255,.06) 75%);background-size:200% 100%;animation:skelShimmer 1.3s ease-in-out infinite}
+.skel.sm{height:14px;width:96px;border-radius:6px}
+@keyframes skelShimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.pay-feats{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:7px;font-size:14px;color:var(--snow)}
+.pay-feats li{display:flex;align-items:center;gap:9px}
+.pay-feats li::before{content:"✓";flex:none;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:rgba(217,178,94,.18);color:var(--gold2);font-size:12px;font-weight:700}
+.pay-methods{display:grid;gap:8px}
+.pay-note{font-size:13px;color:var(--mut);margin:10px 0 0;line-height:1.45}
+.pay-ok{font-size:13px;color:#b8efc8;margin:10px 0 0}
 /* friend's view */
 .rhead{position:absolute;top:max(22px,env(safe-area-inset-top));left:0;right:0;z-index:3;text-align:center;padding:0 16px;pointer-events:none;transition:opacity .6s}
 .rhead h1{font-size:clamp(28px,4.6vw,46px)}
@@ -153,25 +172,104 @@ body.no-db.m-recv .stagebar{bottom:max(80px,calc(env(safe-area-inset-bottom) + 6
 @media (max-width:420px){.two{grid-template-columns:1fr}.btn{padding:0 16px}}
 @media (max-width:560px){body.no-db.m-recv .stagebar{bottom:max(84px,calc(env(safe-area-inset-bottom) + 72px))}}
 @media (prefers-reduced-motion:reduce){.rhead,#loading{transition:none}}
-/* card wall */
-.wall{position:fixed;inset:0;z-index:15;overflow:hidden;background:#b9a58c;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+/* card wall 3D cube */
+.wall{position:fixed;inset:0;z-index:15;overflow:hidden;background:rgba(10,16,13,.92);perspective:1900px;perspective-origin:50% 50%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;opacity:1;transition:opacity .48s ease}
+.wall.is-auth,.wall.is-exit{cursor:default}
+.wall.is-fading{opacity:0;pointer-events:none}
 .wall.pan{cursor:grabbing}
-.board{position:absolute;left:0;top:0;width:max(2600px,200vw);height:max(1100px,130vh);will-change:transform;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.045' numOctaves='5' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.2' lighting-color='%23d8c6aa'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E")}
-.wall::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,rgba(255,214,150,.12),rgba(40,22,8,.55))}
-.pin{position:absolute;width:232px;padding:12px 12px 14px;background:#fbf7ee;color:#2b2622;border:0;border-radius:3px;text-align:center;cursor:grab;touch-action:none;box-shadow:0 2px 2px rgba(50,30,10,.3),6px 14px 22px rgba(50,30,10,.35);transition:box-shadow .15s,scale .15s}
+.wall.turning{pointer-events:none;cursor:default}
+.cube{position:absolute;inset:0;--cube-d:50vw;transform-style:preserve-3d;transform:translateZ(calc(var(--cube-d) * -1)) rotateY(0deg);will-change:transform}
+.cube.pos-front{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(0deg)}
+.cube.pos-auth{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(-90deg)}
+.cube.pos-exit{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(-180deg)}
+.cube.anim-to-auth{animation:cubeToAuth 1.05s cubic-bezier(.38,.02,.2,1) forwards}
+.cube.anim-to-front{animation:cubeToFront .95s cubic-bezier(.38,.02,.2,1) forwards}
+.cube.anim-auth-exit{animation:cubeAuthExit 1.05s cubic-bezier(.38,.02,.2,1) forwards}
+.cube.anim-front-exit{animation:cubeFrontExit 1.18s cubic-bezier(.38,.02,.2,1) forwards}
+@keyframes cubeToAuth{
+  0%{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(0deg)}
+  42%{transform:translateZ(calc(var(--cube-d) * -1 - 260px)) rotateY(-38deg)}
+  100%{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(-90deg)}
+}
+@keyframes cubeToFront{
+  0%{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(-90deg)}
+  42%{transform:translateZ(calc(var(--cube-d) * -1 - 260px)) rotateY(-52deg)}
+  100%{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(0deg)}
+}
+@keyframes cubeAuthExit{
+  0%{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(-90deg)}
+  44%{transform:translateZ(calc(var(--cube-d) * -1 - 260px)) rotateY(-132deg)}
+  100%{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(-180deg)}
+}
+@keyframes cubeFrontExit{
+  0%{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(0deg)}
+  48%{transform:translateZ(calc(var(--cube-d) * -1 - 300px)) rotateY(-88deg)}
+  100%{transform:translateZ(calc(var(--cube-d) * -1)) rotateY(-180deg)}
+}
+.cube-face{position:absolute;inset:0;background:#b9a58c;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform-style:preserve-3d;box-shadow:inset 0 0 0 1px rgba(72,48,24,.16),0 24px 80px rgba(4,3,2,.45)}
+.cube-front{transform:rotateY(0deg) translateZ(var(--cube-d));overflow:hidden}
+.cube-right{transform:rotateY(90deg) translateZ(var(--cube-d));display:flex;align-items:center;justify-content:center;padding:32px;background:#b9a58c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.045' numOctaves='5' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.2' lighting-color='%23d8c6aa'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E")}
+.cube-back{transform:rotateY(180deg) translateZ(var(--cube-d));display:flex;align-items:center;justify-content:center;background:#11271d;background-image:radial-gradient(ellipse at 50% 42%,rgba(217,178,94,.12),rgba(8,18,13,.82))}
+.cube-back-mark{font:600 clamp(28px,3.6vw,44px)/1.1 Fraunces,Georgia,serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(240,216,148,.68);text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.wall-vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,rgba(255,214,150,.12),rgba(40,22,8,.55))}
+.face-shade{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .65s ease}
+.cube-front .face-shade{background:linear-gradient(90deg,rgba(14,8,3,.62) 0%,rgba(28,16,6,.26) 55%,rgba(255,232,190,.08) 100%)}
+.cube-right .face-shade{background:linear-gradient(90deg,rgba(255,238,204,.10) 0%,rgba(28,16,6,.18) 55%,rgba(14,8,3,.52) 100%)}
+.cube.pos-auth .cube-front .face-shade,.cube.anim-to-auth .cube-front .face-shade,.cube.anim-front-exit .cube-front .face-shade{opacity:1}
+.cube.pos-front .cube-right .face-shade,.cube.anim-to-front .cube-right .face-shade,.cube.anim-auth-exit .cube-right .face-shade{opacity:.85}
+.auth-panel{position:relative;z-index:2;width:min(100%,520px);text-align:center;display:flex;flex-direction:column;align-items:center;padding:clamp(34px,5vw,56px) clamp(24px,5vw,48px);border-radius:22px;background:rgba(196,178,150,.28);border:1px solid rgba(82,56,30,.18);box-shadow:inset 2px 3px 8px rgba(48,28,12,.14),inset -2px -2px 6px rgba(255,248,232,.44),0 18px 46px rgba(32,18,6,.16)}
+.auth-kicker{font:600 12px/1 Figtree,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:rgba(74,48,24,.68);text-shadow:0 1px 0 rgba(255,246,228,.65);margin-bottom:14px}
+.auth-title{font:600 clamp(30px,4.4vw,44px)/1.08 Fraunces,Georgia,serif;letter-spacing:.04em;text-transform:uppercase;color:rgba(74,48,24,.82);text-shadow:0 2px 0 rgba(255,246,228,.68),0 -1px 0 rgba(42,24,10,.30);margin:0}
+.auth-rule{width:min(280px,72%);height:2px;margin:20px auto 18px;background:linear-gradient(90deg,transparent,rgba(82,56,30,.28) 18%,rgba(82,56,30,.4) 50%,rgba(82,56,30,.28) 82%,transparent);box-shadow:0 1px 0 rgba(255,246,228,.55);border-radius:99px}
+.auth-copy{font:500 16px/1.55 Figtree,sans-serif;color:rgba(62,40,20,.82);text-shadow:0 1px 0 rgba(255,248,232,.52);margin:0 0 28px;max-width:36ch}
+.g-btn-emboss{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:14px;width:min(100%,320px);min-height:60px;padding:0 26px;border-radius:14px;border:1px solid rgba(92,64,34,.24);background:linear-gradient(158deg,rgba(246,238,224,.94) 0%,rgba(232,220,200,.88) 55%,rgba(212,197,172,.90) 100%);font:600 17px/1 Figtree,sans-serif;letter-spacing:.02em;color:#2c1d11;text-shadow:0 1px 0 rgba(255,250,240,.8);box-shadow:5px 8px 18px rgba(42,24,10,.28),2px 3px 6px rgba(42,24,10,.22),-2px -2px 6px rgba(255,248,232,.55),inset 2px 2px 2px rgba(255,252,245,.9),inset -2px -2px 3px rgba(72,48,24,.22);transition:transform .14s cubic-bezier(.3,1.2,.4,1),box-shadow .14s ease,background .14s ease}
+.g-btn-emboss::before{content:"";position:absolute;inset:-7px;border-radius:20px;pointer-events:none;box-shadow:inset 2px 2px 4px rgba(48,28,12,.2),inset -2px -2px 4px rgba(255,248,232,.46)}
+.g-btn-emboss:hover:not(:disabled){transform:translateY(-2px);background:linear-gradient(158deg,rgba(252,246,236,.98) 0%,rgba(238,227,208,.94) 55%,rgba(220,206,182,.94) 100%);box-shadow:7px 11px 24px rgba(42,24,10,.32),2px 4px 7px rgba(42,24,10,.24),-2px -2px 7px rgba(255,248,232,.6),inset 2px 2px 2px rgba(255,253,248,.95),inset -2px -2px 3px rgba(72,48,24,.2)}
+.g-btn-emboss:active:not(:disabled),.g-btn-emboss.is-pressed{transform:translateY(3px) scale(.985);background:linear-gradient(158deg,rgba(208,192,166,.92) 0%,rgba(222,208,184,.92) 100%);box-shadow:0 1px 2px rgba(42,24,10,.22),inset 3px 4px 8px rgba(42,24,10,.34),inset -2px -2px 4px rgba(255,248,232,.55)}
+.g-btn-emboss:disabled{opacity:.72;cursor:wait}
+.g-icon{flex:none;width:22px;height:22px;display:block}
+.auth-new{margin-top:16px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:500 14px/1.4 Figtree,sans-serif;color:rgba(74,48,24,.72);text-shadow:0 1px 0 rgba(255,246,228,.55)}
+.auth-new-btn{font:600 14px/1.4 Figtree,sans-serif;color:rgba(62,38,18,.9);text-decoration:underline;text-underline-offset:3px;text-shadow:0 1px 0 rgba(255,246,228,.6);padding:2px 4px;border-radius:6px;transition:color .14s ease,background .14s ease}
+.auth-new-btn:hover:not(:disabled){color:rgba(36,20,8,1);background:rgba(255,248,232,.28)}
+.auth-new-btn:disabled{opacity:.55;cursor:wait}
+.auth-err{margin:16px 0 0;font:500 14px/1.4 Figtree,sans-serif;color:#7a1c22;text-shadow:0 1px 0 rgba(255,246,228,.45);max-width:34ch}
+.auth-back{margin-top:26px;font:600 14px/1 Figtree,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:rgba(74,48,24,.74);text-shadow:0 1px 0 rgba(255,246,228,.62);padding:10px 16px;border-radius:10px;border:1px solid transparent;transition:color .14s ease,background .14s ease,border-color .14s ease}
+.auth-back:hover:not(:disabled){color:rgba(50,30,12,.94);background:rgba(255,248,232,.22);border-color:rgba(82,56,30,.18)}
+.acct-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;margin:0 0 18px;border-radius:12px;background:#0d2018;border:1px solid var(--line)}
+.acct-who{display:flex;align-items:center;gap:10px;min-width:0}
+.acct-av{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid var(--line);background:var(--panel2)}
+.acct-meta{min-width:0}
+.acct-name{display:block;font-size:14px;font-weight:600;color:var(--snow);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.acct-email{display:block;font-size:12px;color:var(--mut);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.acct-out{flex:none;font-size:13px;font-weight:600;color:var(--gold2);padding:6px 10px;border-radius:8px;border:1px solid var(--line)}
+.acct-out:hover{background:var(--panel2)}
+.board{position:absolute;left:0;top:0;width:max(2600px,200vw);height:max(1100px,130vh);transform-origin:0 0;transform-style:preserve-3d;will-change:transform;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='320'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.045' numOctaves='5' stitchTiles='stitch'/%3E%3CfeDiffuseLighting surfaceScale='2.2' lighting-color='%23d8c6aa'%3E%3CfeDistantLight azimuth='225' elevation='58'/%3E%3C/feDiffuseLighting%3E%3C/filter%3E%3Crect width='320' height='320' filter='url(%23n)'/%3E%3C/svg%3E")}
+.pin{position:absolute;width:232px;padding:12px 12px 14px;background:#fbf7ee;color:#2b2622;border:0;border-radius:3px;text-align:center;cursor:grab;touch-action:none;transform-origin:50% -6px;transform:rotate(var(--r,0deg));box-shadow:0 2px 2px rgba(50,30,10,.3),6px 14px 22px rgba(50,30,10,.35);transition:box-shadow .18s,scale .15s}
 .pin:hover{scale:1.02}
 .pin.lift{scale:1.07;cursor:grabbing;box-shadow:0 4px 4px rgba(50,30,10,.2),18px 36px 40px rgba(50,30,10,.35)}
+.wall.turning .pin{animation:pinRide .95s cubic-bezier(.28,.08,.2,1) var(--delay,0ms) forwards;box-shadow:16px 28px 42px rgba(32,16,6,.52),4px 10px 16px rgba(32,16,6,.36)}
 .pin .art{display:block;width:100%;height:249px;object-fit:cover;pointer-events:none}
 .pin .snap{position:absolute;right:-22px;top:170px;width:92px;border:5px solid #fff;rotate:8deg;box-shadow:0 4px 10px rgba(0,0,0,.35);pointer-events:none}
 .pin b{display:block;font:600 27px/1.2 Caveat,cursive;margin-top:8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pin small{display:block;font-size:12px;color:#7a6c5a}
 .pin::before{content:"";position:absolute;left:50%;top:-14px;width:96px;height:28px;translate:-50% 0;rotate:-3deg;background:rgba(232,214,160,.72);box-shadow:0 1px 2px rgba(0,0,0,.18)}
 .pin.tack::before{width:22px;height:22px;top:-9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a90,#b3303b 55%,#5e1219);box-shadow:5px 7px 6px rgba(40,20,5,.4)}
-.wallhead{position:absolute;z-index:2;left:16px;right:16px;top:max(16px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;pointer-events:none}
-.wallhead>*{pointer-events:auto;background:rgba(11,26,19,.9);border-radius:16px}
-.wallhead div{padding:12px 18px}
-.wallhead h1{font-size:26px}
-.wallhead small{color:var(--mut)}
+.wall-emboss{position:absolute;left:50%;transform:translateX(-50%);width:2000px;height:360px;text-align:center;pointer-events:none;z-index:0}
+.wall-arch{display:block;width:2000px;height:330px;overflow:visible}
+.wall-arch text{font:600 112px/1 Fraunces,Georgia,serif;letter-spacing:.13em;text-anchor:middle}
+.wall-rule{position:absolute;left:50%;top:210px;transform:translateX(-50%);width:480px;height:2px;background:linear-gradient(90deg,transparent,rgba(82,56,30,.24) 18%,rgba(82,56,30,.34) 50%,rgba(82,56,30,.24) 82%,transparent);box-shadow:0 1px 0 rgba(255,246,228,.52);border-radius:99px}
+.wall-btn-emboss{position:absolute;left:50%;top:242px;transform:translate(-50%,0);pointer-events:auto;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:82px;padding:0 60px;border-radius:16px;border:1px solid rgba(92,64,34,.22);background:linear-gradient(158deg,rgba(232,216,190,.82) 0%,rgba(206,187,157,.72) 52%,rgba(178,156,125,.78) 100%);font:600 26px/1 Figtree,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(74,48,24,.72);text-shadow:0 1px 0 rgba(255,246,228,.68),0 -1px 0 rgba(42,24,10,.24);box-shadow:5px 8px 16px rgba(42,24,10,.30),2px 3px 5px rgba(42,24,10,.26),-2px -2px 6px rgba(255,248,232,.46),inset 2px 2px 2px rgba(255,250,238,.76),inset -2px -2px 3px rgba(68,44,22,.34);transition:transform .14s cubic-bezier(.3,1.2,.4,1),box-shadow .14s ease,background .14s ease,color .14s ease}
+.wall-btn-emboss::before{content:"";position:absolute;inset:-9px;border-radius:23px;pointer-events:none;box-shadow:inset 2px 3px 5px rgba(48,28,12,.22),inset -2px -2px 4px rgba(255,248,232,.42)}
+.wall-btn-emboss:hover{transform:translate(-50%,-2px);background:linear-gradient(158deg,rgba(238,223,198,.86) 0%,rgba(210,192,163,.76) 52%,rgba(182,160,129,.80) 100%);box-shadow:7px 11px 22px rgba(42,24,10,.34),2px 4px 6px rgba(42,24,10,.26),-2px -2px 7px rgba(255,248,232,.52),inset 2px 2px 2px rgba(255,251,242,.82),inset -2px -2px 3px rgba(68,44,22,.32)}
+.wall-btn-emboss:active,.wall-btn-emboss.is-pressed{transform:translate(-50%,4px) scale(.975);background:linear-gradient(158deg,rgba(176,154,124,.84) 0%,rgba(194,174,144,.80) 60%,rgba(212,193,164,.78) 100%);color:rgba(62,38,18,.82);text-shadow:0 1px 0 rgba(255,246,228,.45),0 -1px 0 rgba(36,20,8,.34);box-shadow:0 1px 2px rgba(42,24,10,.22),inset 3px 5px 9px rgba(42,24,10,.44),inset 1px 1px 2px rgba(42,24,10,.28),inset -2px -2px 4px rgba(255,248,232,.48)}
+.wall-btn-emboss:focus-visible{outline:2px solid var(--gold);outline-offset:12px}
+.wall-empty{position:absolute;left:50%;transform:translateX(-50%);width:min(960px,90vw);text-align:center;font:500 32px/1.35 Fraunces,Georgia,serif;letter-spacing:.03em;color:rgba(74,48,24,.56);text-shadow:0 1px 0 rgba(255,246,228,.58),0 -1px 0 rgba(42,24,10,.22);pointer-events:none}
+@keyframes pinRide{
+  0%{transform:translate3d(0,0,0) rotate(var(--r,0deg)) rotateY(0deg)}
+  40%{transform:translate3d(6px,0,var(--liftz,42px)) rotate(calc(var(--r,0deg) + var(--sway,12deg))) rotateY(-12deg)}
+  100%{transform:translate3d(14px,0,calc(var(--liftz,42px) * 1.4)) rotate(calc(var(--r,0deg) + var(--sway,12deg) * 1.35)) rotateY(-20deg)}
+}
+@media (prefers-reduced-motion:reduce){.cube,.wall.turning .pin{animation:none!important}.wall,.face-shade,.wall-btn-emboss,.g-btn-emboss{transition:none}}
 .wallbtn{position:absolute;left:16px;top:16px;z-index:4}
 body.m-recv .wallbtn{display:none}
 </style></head><body>
@@ -203,6 +301,16 @@ body.m-recv .wallbtn{display:none}
       <p class="fine">Free to make with a Claude account. Your friends don’t need one to open their cards.</p>
     </section>
     <section id="maker" hidden="">
+      <div class="acct-bar" id="acct-bar" hidden="">
+        <div class="acct-who">
+          <img class="acct-av" id="acct-av" alt="" hidden="" referrerpolicy="no-referrer">
+          <div class="acct-meta">
+            <span class="acct-name" id="acct-name"></span>
+            <span class="acct-email" id="acct-email"></span>
+          </div>
+        </div>
+        <button type="button" class="acct-out" id="fb-signout">Sign out</button>
+      </div>
       <div class="tabs" id="tabs" role="tablist" hidden=""><button type="button" role="tab" id="tab-make">Make a card</button><button type="button" role="tab" id="tab-cards">Your cards<span id="tab-n"></span></button></div>
       <p class="err" id="no-store" hidden="">Your cards can’t be saved in this view. Open your own copy on claude.ai.</p>
       <div id="pane-make">
@@ -249,7 +357,31 @@ body.m-recv .wallbtn{display:none}
           <ul class="cards" id="card-list"></ul>
           <p class="err" id="cards-err" hidden=""></p>
         </section>
-        <button class="btn wide" id="mk-new">Make another card</button>
+        <section class="pay-card" id="pay-card" aria-labelledby="pay-title">
+          <div class="pay-head">
+            <h2 id="pay-title">Lifetime Pass</h2>
+            <span class="pay-tag">One-time payment</span>
+          </div>
+          <div class="pay-price-row" id="pay-price-row" aria-live="polite">
+            <span class="skel" id="pay-skel" aria-label="Detecting currency"></span>
+            <span class="skel sm" id="pay-skel-meta" aria-hidden="true"></span>
+            <span class="pay-price" id="pay-price" hidden=""></span>
+            <span class="pay-meta" id="pay-meta" hidden=""></span>
+          </div>
+          <ul class="pay-feats">
+            <li>Shareable link for every card</li>
+            <li>Unlimited cards</li>
+            <li>Show on Holiday Card Wall</li>
+            <li>Add sound to your cards</li>
+          </ul>
+          <div class="pay-methods" id="pay-methods">
+            <button type="button" class="btn pri wide" id="pay-polar">Pay via Polar.sh (Card / Global)</button>
+            <button type="button" class="btn wide" id="pay-gcash">Pay with GCash (₱150)</button>
+          </div>
+          <p class="pay-note" id="pay-note" hidden=""></p>
+          <p class="pay-ok" id="pay-ok" hidden=""></p>
+          <p class="err" id="pay-err" hidden=""></p>
+        </section>
       </div>
     </section>
     <p class="credit">By: <a href="https://www.youtube.com/@PeterYangYT" target="_blank" rel="noopener">Peter Yang</a></p>
@@ -273,8 +405,41 @@ body.m-recv .wallbtn{display:none}
   <img id="rd-img" alt="" hidden="">
 </section></div>
 <div class="wall" id="wall" hidden="">
-  <div class="board" id="board"></div>
-  <div class="wallhead"><div><h1>The holiday card wall</h1><small id="wall-sub"></small></div><button class="btn pri" id="wall-make" type="button">Make a card</button></div>
+  <div class="cube pos-front" id="cube">
+    <div class="cube-face cube-front" id="cube-front">
+      <div class="board" id="board"></div>
+      <div class="wall-vig" aria-hidden="true"></div>
+      <div class="face-shade" aria-hidden="true"></div>
+    </div>
+    <div class="cube-face cube-right" id="cube-right" aria-label="Sign in with Google">
+      <div class="wall-vig" aria-hidden="true"></div>
+      <div class="face-shade" aria-hidden="true"></div>
+      <div class="auth-panel">
+        <div class="auth-kicker">The Holiday Wall</div>
+        <h2 class="auth-title">Sign in to create</h2>
+        <div class="auth-rule" aria-hidden="true"></div>
+        <p class="auth-copy">Sign in with Google to open your holiday cards or create a new one.</p>
+        <button type="button" class="g-btn-emboss" id="g-signup">
+          <svg class="g-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span id="g-signup-label">Sign in with Google</span>
+        </button>
+        <div class="auth-new">
+          <span>New user?</span>
+          <button type="button" class="auth-new-btn" id="g-newuser">Sign up with Google</button>
+        </div>
+        <p class="auth-err" id="g-err" hidden=""></p>
+        <button type="button" class="auth-back" id="g-back">← Back to the wall</button>
+      </div>
+    </div>
+    <div class="cube-face cube-back" aria-hidden="true">
+      <div class="cube-back-mark">Holiday Card Studio</div>
+    </div>
+  </div>
 </div>
 <div id="toast" hidden="" role="status"></div>
 </template>
@@ -284,6 +449,9 @@ body.m-recv .wallbtn{display:none}
 <script type="module" id="app">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
+import { getFirestore, doc, getDoc, getDocFromServer, setDoc, updateDoc, deleteDoc, collection, query, where, orderBy, limit, getDocs, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
 
 const TEMPLATE_URL = 'https://claude.ai/artifact/25P1USEskcnN6XcnWKJUz5';
 const TEMPLATE_FP = '1/vSb94E2+E6dfKt'; // the template owner's fingerprint, so they can use the template's own link
@@ -2215,26 +2383,316 @@ async function openStore() {
   return { data: snap.exists ? { ...snap.data() } : {}, async save(n) { await ref.set(n); this.data = n; } };
 }
 
+/* ---------- Firebase Auth & Firestore ---------- */
+const OperationType = {
+  CREATE: 'create',
+  UPDATE: 'update',
+  DELETE: 'delete',
+  LIST: 'list',
+  GET: 'get',
+  WRITE: 'write',
+};
+let fbApp = null, fbAuth = null, fbDb = null, fbReady = false, fbUser = null, fbInitPromise = null, fbAuthResolved = null, popupAuthActive = false;
+const syncProfileInFlight = new Map();
+const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
+
+function handleFirestoreError(error, operationType, path) {
+  const errInfo = {
+    error: error instanceof Error ? error.message : String(error),
+    authInfo: {
+      userId: fbAuth && fbAuth.currentUser ? fbAuth.currentUser.uid : undefined,
+      email: fbAuth && fbAuth.currentUser ? fbAuth.currentUser.email : undefined,
+      emailVerified: fbAuth && fbAuth.currentUser ? fbAuth.currentUser.emailVerified : undefined,
+      isAnonymous: fbAuth && fbAuth.currentUser ? fbAuth.currentUser.isAnonymous : undefined,
+      tenantId: fbAuth && fbAuth.currentUser ? fbAuth.currentUser.tenantId : undefined,
+      providerInfo: fbAuth && fbAuth.currentUser ? fbAuth.currentUser.providerData.map(p => ({
+        providerId: p.providerId,
+        displayName: p.displayName,
+        email: p.email,
+        photoUrl: p.photoURL,
+      })) : [],
+    },
+    operationType,
+    path,
+  };
+  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  throw new Error(JSON.stringify(errInfo));
+}
+
+async function testConnection() {
+  if (!fbDb) return;
+  try {
+    await getDocFromServer(doc(fbDb, 'test', 'connection'));
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('the client is offline')) {
+      console.error('Please check your Firebase configuration.');
+    }
+  }
+}
+
+function localPhotosKey(u) { return 'hc-photos-' + (u || 'anon'); }
+function readLocalPhotos(u) {
+  try { return JSON.parse(localStorage.getItem(localPhotosKey(u)) || '{}') || {}; } catch { return {}; }
+}
+function saveLocalPhoto(u, cardId, dataUrl) {
+  const map = readLocalPhotos(u);
+  if (dataUrl) map[cardId] = dataUrl; else delete map[cardId];
+  try { localStorage.setItem(localPhotosKey(u), JSON.stringify(map)); } catch {}
+}
+
+function updateAcctBar() {
+  const bar = $('acct-bar');
+  if (!bar) return;
+  if (!fbUser) { bar.hidden = true; return; }
+  bar.hidden = false;
+  $('acct-name').textContent = fbUser.displayName || 'Holiday Maker';
+  $('acct-email').textContent = fbUser.email || '';
+  const av = $('acct-av');
+  if (fbUser.photoURL && fbUser.photoURL.startsWith('https://')) {
+    av.src = fbUser.photoURL;
+    av.hidden = false;
+  } else {
+    av.hidden = true;
+  }
+}
+
+function initFirebase() {
+  if (fbInitPromise) return fbInitPromise;
+  fbInitPromise = (async () => {
+    if (window.claude && window.claude.use) { fbReady = false; return false; }
+    try {
+      const res = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Missing Firebase config');
+      const cfg = await res.json();
+      if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.firestoreDatabaseId) {
+        throw new Error('Incomplete Firebase config');
+      }
+      fbApp = initializeApp(cfg);
+      fbAuth = getAuth(fbApp);
+      fbDb = getFirestore(fbApp, cfg.firestoreDatabaseId);
+      fbReady = true;
+      testConnection();
+      loadWallCards().catch(e => console.error(e));
+      fbAuthResolved = new Promise(resolve => {
+        let first = true;
+        onAuthStateChanged(fbAuth, async user => {
+          fbUser = user || null;
+          updateAcctBar();
+          if (fbUser) {
+            owner = true;
+            if (!popupAuthActive) {
+              try { await syncUserProfile(fbUser); await loadFbCards(fbUser); } catch (e) { console.error(e); }
+            }
+            if (!store) {
+              try { store = await openStore(); } catch {}
+            }
+          } else {
+            if (!(window.claude && window.claude.use) && DEV !== 'owner') {
+              owner = false;
+              mine = [];
+            }
+          }
+          if (!first && !popupAuthActive && !wallBusy && !$('wall').hidden && cubePos === 'front') {
+            openWall();
+          }
+          if (first) { first = false; resolve(fbUser); }
+        });
+      });
+      await fbAuthResolved;
+      return true;
+    } catch (e) {
+      console.error('Firebase init failed:', e);
+      fbReady = false;
+      return false;
+    }
+  })();
+  return fbInitPromise;
+}
+
+function syncUserProfile(user) {
+  if (!fbDb || !user) return Promise.resolve();
+  if (syncProfileInFlight.has(user.uid)) return syncProfileInFlight.get(user.uid);
+  const p = (async () => {
+    const path = 'users/' + user.uid;
+    const ref = doc(fbDb, 'users', user.uid);
+    const displayName = (user.displayName || '').trim().slice(0, 100);
+    const email = (user.email || '').trim().slice(0, 254);
+    const rawPhoto = (user.photoURL || '').trim();
+    const photoURL = rawPhoto.startsWith('https://') ? rawPhoto.slice(0, 1024) : '';
+    try {
+      const snap = await getDoc(ref);
+      if (!snap.exists()) {
+        const payload = { uid: user.uid, displayName, email, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        if (photoURL) payload.photoURL = photoURL;
+        await setDoc(ref, payload);
+      } else {
+        const upd = { displayName, email, updatedAt: serverTimestamp() };
+        if (photoURL) upd.photoURL = photoURL;
+        await updateDoc(ref, upd);
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.WRITE, path);
+    }
+  })().finally(() => { syncProfileInFlight.delete(user.uid); });
+  syncProfileInFlight.set(user.uid, p);
+  return p;
+}
+
+let wallCards = [], wallLoaded = false, wallLoadPromise = null;
+async function loadWallCards() {
+  if (!fbDb) { wallCards = []; wallLoaded = false; return wallCards; }
+  if (wallLoadPromise) return wallLoadPromise;
+  const path = 'wallCards';
+  wallLoadPromise = (async () => {
+    try {
+      const q = query(collection(fbDb, 'wallCards'), orderBy('updatedAt', 'desc'), limit(60));
+      const snap = await getDocs(q);
+      const photos = fbUser ? readLocalPhotos(fbUser.uid) : {};
+      const rows = [];
+      snap.forEach(d => {
+        const data = d.data() || {};
+        const at = data.updatedAt && typeof data.updatedAt.toMillis === 'function'
+          ? data.updatedAt.toMillis()
+          : (data.createdAt && typeof data.createdAt.toMillis === 'function' ? data.createdAt.toMillis() : Date.now());
+        rows.push({
+          id: d.id,
+          ownerId: data.ownerId || '',
+          card: {
+            tpl: TEMPLATES.some(t => t.id === data.tpl) ? data.tpl : 'christmas',
+            to: typeof data.to === 'string' ? data.to : '',
+            msg: typeof data.msg === 'string' ? data.msg : '',
+            from: typeof data.from === 'string' ? data.from : '',
+            photo: fbUser && data.ownerId === fbUser.uid ? (photos[d.id] || null) : null,
+            hasPhoto: Boolean(data.hasPhoto),
+            at,
+          },
+        });
+      });
+      wallCards = rows;
+      wallLoaded = true;
+      return rows;
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, path);
+    } finally {
+      wallLoadPromise = null;
+    }
+  })();
+  return wallLoadPromise;
+}
+
+async function syncExistingCardsToWall(user) {
+  if (!fbDb || !user || !mine.length) return;
+  let syncedAny = false;
+  for (const m of mine) {
+    if (!m.card || !m.card.msg) continue;
+    const wRef = doc(fbDb, 'wallCards', m.id);
+    try {
+      const wSnap = await getDoc(wRef);
+      if (!wSnap.exists()) {
+        await setDoc(wRef, {
+          ownerId: user.uid,
+          tpl: TEMPLATES.some(t => t.id === m.card.tpl) ? m.card.tpl : 'christmas',
+          to: (m.card.to || '').slice(0, 40),
+          msg: m.card.msg.slice(0, 500),
+          from: (m.card.from || '').slice(0, 40),
+          hasPhoto: Boolean(m.card.hasPhoto || m.card.photo),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+        syncedAny = true;
+      }
+    } catch (e) {
+      console.error('Could not backfill wall card', m.id, e);
+    }
+  }
+  if (syncedAny) {
+    try { await loadWallCards(); } catch (e) { console.error(e); }
+  }
+}
+
+async function loadFbCards(user) {
+  if (!fbDb || !user) { mine = []; return; }
+  const path = 'users/' + user.uid + '/cards';
+  try {
+    const q = query(collection(fbDb, 'users', user.uid, 'cards'), where('ownerId', '==', user.uid), limit(MAX_CARDS));
+    const snap = await getDocs(q);
+    const photos = readLocalPhotos(user.uid);
+    const rows = [];
+    snap.forEach(d => {
+      const data = d.data() || {};
+      const at = data.updatedAt && typeof data.updatedAt.toMillis === 'function'
+        ? data.updatedAt.toMillis()
+        : (data.createdAt && typeof data.createdAt.toMillis === 'function' ? data.createdAt.toMillis() : Date.now());
+      rows.push({
+        id: d.id,
+        key: d.id,
+        fb: true,
+        card: {
+          tpl: TEMPLATES.some(t => t.id === data.tpl) ? data.tpl : 'christmas',
+          to: typeof data.to === 'string' ? data.to : '',
+          msg: typeof data.msg === 'string' ? data.msg : '',
+          from: typeof data.from === 'string' ? data.from : '',
+          photo: photos[d.id] || null,
+          hasPhoto: Boolean(data.hasPhoto),
+          at,
+        },
+      });
+    });
+    rows.sort((a, b) => (b.card.at || 0) - (a.card.at || 0));
+    mine = rows;
+    syncExistingCardsToWall(user);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
 let mine = [], foreign = false, ownerFp = null;
 async function loadMine() {
+  if (fbUser && fbDb) { await loadFbCards(fbUser); return; }
   const keys = (store && store.data.keys) || {};
   mine = (await Promise.all((foreign ? [] : STATE.cards).map(async e => ({ id: e.id, key: keys[e.id] || null, card: keys[e.id] ? await unseal(e, keys[e.id]) : null }))))
     .sort((a, b) => ((b.card && b.card.at) || 0) - ((a.card && a.card.at) || 0));
 }
 const linkFor = m => store.data.shareUrl + '#' + m.key;
-const lastFrom = () => { const m = mine.find(m => m.card && m.card.from); return m ? m.card.from : ''; };
+const lastFrom = () => { const m = mine.find(m => m.card && m.card.from); return m ? m.card.from : (fbUser && fbUser.displayName ? fbUser.displayName.slice(0, 40) : ''); };
 const shortDate = t => t ? new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
 
 /* ---------- routing ---------- */
-let hashKey = '', found = null, tourTpl = SAMPLE.tpl;
+let hashKey = '', hashCardId = '', found = null, tourTpl = SAMPLE.tpl;
 async function readHash() {
   let h = ''; try { h = decodeURIComponent((location.hash || '').slice(1)); } catch {}
-  hashKey = KEY_RE.test(h) ? h : '';
-  found = hashKey && crypto.subtle ? await findCard(hashKey) : null;
-  if (!hashKey && TEMPLATES.some(t => t.id === h)) tourTpl = h;
+  const cardMatch = /^card\/([a-zA-Z0-9_\-]{1,128})$/.exec(h);
+  hashCardId = cardMatch ? cardMatch[1] : '';
+  hashKey = !hashCardId && KEY_RE.test(h) ? h : '';
+  found = null;
+  if (hashCardId) {
+    if (!fbReady && !(window.claude && window.claude.use)) await initFirebase();
+    if (fbDb) {
+      try {
+        const snap = await getDoc(doc(fbDb, 'wallCards', hashCardId));
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          found = {
+            tpl: TEMPLATES.some(t => t.id === data.tpl) ? data.tpl : 'christmas',
+            to: typeof data.to === 'string' ? data.to : '',
+            msg: typeof data.msg === 'string' ? data.msg : '',
+            from: typeof data.from === 'string' ? data.from : '',
+            photo: null,
+            hasPhoto: Boolean(data.hasPhoto),
+          };
+        }
+      } catch (e) { console.error('Shared card load error:', e); }
+    }
+  } else if (hashKey && crypto.subtle) {
+    found = await findCard(hashKey);
+  }
+  if (!hashKey && !hashCardId && TEMPLATES.some(t => t.id === h)) tourTpl = h;
 }
 function route() {
   if (friendPreview) return showRecv(friendPreview);
+  if (hashCardId && found && !owner) return showRecv(found);
+  if (hashCardId && !found && !owner) return showGone();
   if (owner) return showMaker();
   if (found) return showRecv(found);
   if (hashKey) return showGone();
@@ -2280,11 +2738,12 @@ function showGone() {
 let tab = 'make', mkStep = 'pick', pickTpl = SAMPLE.tpl, selId = null, editId = null;
 function showMaker() {
   mode('maker');
+  updateAcctBar();
   if (!mine.length) tab = 'make';
   $('tabs').hidden = !mine.length; $('tab-n').textContent = mine.length ? ' (' + mine.length + ')' : '';
   for (const [b, t] of [['tab-make', 'make'], ['tab-cards', 'cards']]) { $(b).classList.toggle('on', tab === t); $(b).setAttribute('aria-selected', String(tab === t)); }
   $('pane-make').hidden = tab !== 'make'; $('pane-cards').hidden = tab !== 'cards';
-  $('no-store').hidden = !!store;
+  $('no-store').hidden = !!(store || fbUser);
   tab === 'cards' ? renderCards() : renderMake();
 }
 $('tab-make').onclick = () => { if (tab !== 'make') { tab = 'make'; mkStep = draft ? 'edit' : 'pick'; showMaker(); } };
@@ -2317,10 +2776,15 @@ $('mk-cancel').onclick = () => { draft = null; editId = null; mkStep = 'pick'; t
 let shareEdit = false;
 function renderCards() {
   stopCycle(); $('sample').hidden = true;
+  const cloudMode = !!(fbUser && fbDb);
   const url = store && store.data.shareUrl, editing = !url || shareEdit;
-  $('share-setup').hidden = !editing || !store; $('share-done').hidden = editing;
-  $('stp1').className = 'stp' + (url && !shareEdit ? ' done' : ' cur'); $('stp2').className = 'stp' + (url ? ' cur' : ' wait');
-  $('stp2-say').textContent = url ? 'Copy a card’s link and text or email it to that friend. It opens only their card.' : 'After step 1, each card gets a link to copy.';
+  $('stp1').hidden = cloudMode;
+  $('share-setup').hidden = cloudMode || !editing || !store; $('share-done').hidden = cloudMode || editing;
+  $('stp1').className = 'stp' + (url && !shareEdit ? ' done' : ' cur');
+  $('stp2').className = 'stp' + (cloudMode || url ? ' cur' : ' wait');
+  $('stp2-say').textContent = cloudMode
+    ? 'Saved to your Google account. Preview, edit, or remove your cards anytime.'
+    : (url ? 'Copy a card’s link and text or email it to that friend. It opens only their card.' : 'After step 1, each card gets a link to copy.');
   const list = $('card-list'); list.textContent = '';
   const sel = mine.find(m => m.id === selId && m.card) || mine.find(m => m.card); selId = sel ? sel.id : null;
   for (const m of mine) {
@@ -2332,12 +2796,20 @@ function renderCards() {
     else { b.textContent = 'A card this page can’t open'; sm.textContent = 'Its key is missing. Remove it and make it again.'; im.style.opacity = .4; }
     tx.append(b, sm); main.append(im, tx); li.append(main);
     if (m.card) main.onclick = () => { selId = m.id; renderCards(); };
-    if (m.card) { const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn sm pri'; cp.textContent = 'Copy link'; cp.disabled = !url; cp.onclick = e => copyLink(m, e.currentTarget, li); li.append(cp); }
+    if (m.card && !cloudMode) { const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'btn sm pri'; cp.textContent = 'Copy link'; cp.disabled = !url; cp.onclick = e => copyLink(m, e.currentTarget, li); li.append(cp); }
+    else if (m.card && cloudMode) {
+      const acts = document.createElement('div'); acts.className = 'crd-actions';
+      const pvBtn = document.createElement('button'); pvBtn.type = 'button'; pvBtn.className = 'btn sm pri'; pvBtn.textContent = 'Preview';
+      pvBtn.onclick = () => { friendPreview = m.card; route(); };
+      const shBtn = document.createElement('button'); shBtn.type = 'button'; shBtn.className = 'btn sm'; shBtn.textContent = 'Share';
+      shBtn.onclick = () => shareCardLink(m, shBtn, li);
+      acts.append(pvBtn, shBtn);
+      li.append(acts);
+    }
     else li.append(document.createElement('span'));
     const sub = document.createElement('div'); sub.className = 'crd-sub';
     const lnk = (label, fn) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'lnk'; x.textContent = label; x.onclick = fn; sub.append(x); return x; };
     if (m.card) {
-      lnk('Preview', () => { friendPreview = m.card; route(); });
       lnk('Edit', () => { editId = m.id; draft = { ...m.card }; tab = 'make'; mkStep = 'edit'; showMaker(); $('side').scrollTop = 0; });
     }
     const del = lnk('Remove', () => {
@@ -2346,12 +2818,204 @@ function renderCards() {
     });
     li.append(sub); list.append(li);
   }
-  const full = mine.length >= MAX_CARDS; $('mk-new').disabled = full;
-  $('mk-new').textContent = full ? 'This copy holds 10 cards, the most it can' : 'Make another card (' + mine.length + ' of ' + MAX_CARDS + ')';
+  loadPricing();
   if (sel) { showCard(sel.card); setOpen(true, 1.4); }
   $('bar-prev').hidden = !sel; syncToggle(); onSettled = syncToggle;
 }
-$('mk-new').onclick = () => { draft = null; editId = null; tab = 'make'; mkStep = 'pick'; showMaker(); $('side').scrollTop = 0; };
+function shareUrlFor(m) {
+  return location.origin + location.pathname + '#card/' + encodeURIComponent(m.id);
+}
+async function shareCardLink(m, b, li) {
+  const link = shareUrlFor(m);
+  const title = m.card && m.card.to ? 'A holiday card for ' + m.card.to : 'A holiday card for you';
+  if (navigator.share) {
+    try { await navigator.share({ title, url: link }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  try {
+    await navigator.clipboard.writeText(link);
+    b.textContent = 'Copied';
+    toast('Share link copied');
+    setTimeout(() => { b.textContent = 'Share'; }, 1800);
+  } catch {
+    let box = li.querySelector('.linkbox');
+    if (!box) { box = document.createElement('input'); box.className = 'linkbox'; box.readOnly = true; box.setAttribute('aria-label', 'Share link for this card'); li.append(box); }
+    box.value = link; box.focus(); box.select();
+  }
+}
+
+/* ---------- Lifetime Pass & Geo-Currency Pricing ---------- */
+const FALLBACK_PRICING = {
+  PH: { currency: 'PHP', amount: 150, label: 'Philippines' },
+  US: { currency: 'USD', amount: 3, label: 'United States' },
+  CA: { currency: 'CAD', amount: 4, label: 'Canada' },
+  GB: { currency: 'GBP', amount: 2.5, label: 'United Kingdom' },
+  AU: { currency: 'AUD', amount: 4.5, label: 'Australia' },
+  SG: { currency: 'SGD', amount: 4, label: 'Singapore' },
+  JP: { currency: 'JPY', amount: 450, label: 'Japan' },
+  KR: { currency: 'KRW', amount: 4000, label: 'South Korea' },
+  IN: { currency: 'INR', amount: 250, label: 'India' },
+  DE: { currency: 'EUR', amount: 3, label: 'Germany' },
+  FR: { currency: 'EUR', amount: 3, label: 'France' },
+};
+let pricingData = null, pricingLoading = false;
+function formatMoney(amount, currency) {
+  const zeroDec = currency === 'JPY' || currency === 'KRW' || Number.isInteger(amount);
+  try {
+    return new Intl.NumberFormat(undefined, {
+      style: 'currency',
+      currency,
+      minimumFractionDigits: zeroDec ? 0 : 2,
+      maximumFractionDigits: zeroDec ? 0 : 2,
+    }).format(amount);
+  } catch {
+    return currency + ' ' + amount;
+  }
+}
+function guessCountryFromTimezone() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (tz === 'Asia/Manila') return 'PH';
+    if (tz.startsWith('Asia/Tokyo')) return 'JP';
+    if (tz.startsWith('Asia/Seoul')) return 'KR';
+    if (tz.startsWith('Asia/Singapore')) return 'SG';
+    if (tz.startsWith('Asia/Kolkata') || tz.startsWith('Asia/Calcutta')) return 'IN';
+    if (tz.startsWith('Europe/London')) return 'GB';
+    if (tz.startsWith('Europe/')) return 'DE';
+    if (tz.startsWith('Australia/')) return 'AU';
+    if (tz.startsWith('America/Toronto') || tz.startsWith('America/Vancouver')) return 'CA';
+  } catch {}
+  return '';
+}
+function applyPricingUI(info) {
+  pricingData = info;
+  $('pay-skel').hidden = true;
+  $('pay-skel-meta').hidden = true;
+  $('pay-price').textContent = info.formatted;
+  $('pay-price').hidden = false;
+  $('pay-meta').textContent = info.currency + ' · ' + (info.countryLabel || info.country);
+  $('pay-meta').hidden = false;
+  const gcashBtn = $('pay-gcash'), polarBtn = $('pay-polar'), methods = $('pay-methods');
+  if (info.isPH) {
+    gcashBtn.textContent = 'Pay with GCash (' + info.formatted + ')';
+    gcashBtn.classList.add('pri');
+    polarBtn.classList.remove('pri');
+    methods.prepend(gcashBtn);
+  } else {
+    gcashBtn.textContent = 'Pay with GCash (₱150)';
+    polarBtn.classList.add('pri');
+    gcashBtn.classList.remove('pri');
+    methods.prepend(polarBtn);
+  }
+}
+async function loadPricing() {
+  if (pricingData || pricingLoading) return;
+  pricingLoading = true;
+  $('pay-skel').hidden = false;
+  $('pay-skel-meta').hidden = false;
+  $('pay-price').hidden = true;
+  $('pay-meta').hidden = true;
+  let serverData = null;
+  try {
+    const r = await fetch('/api/pricing', { cache: 'no-store' });
+    if (r.ok) serverData = await r.json();
+  } catch {}
+  let country = serverData && serverData.detected ? serverData.country : '';
+  if (!country) {
+    try {
+      const ctrl = new AbortController();
+      const tm = setTimeout(() => ctrl.abort(), 2500);
+      const r = await fetch('https://get.geojs.io/v1/ip/country.json', { signal: ctrl.signal });
+      clearTimeout(tm);
+      if (r.ok) {
+        const j = await r.json();
+        if (j && /^[A-Z]{2}$/.test(String(j.country || '').toUpperCase())) country = String(j.country).toUpperCase();
+      }
+    } catch {}
+  }
+  if (!country) country = guessCountryFromTimezone() || (serverData && serverData.country) || 'US';
+  const entry = FALLBACK_PRICING[country] || { currency: 'USD', amount: 3, label: country };
+  applyPricingUI({
+    country,
+    isPH: country === 'PH',
+    currency: entry.currency,
+    amount: entry.amount,
+    formatted: formatMoney(entry.amount, entry.currency),
+    countryLabel: entry.label,
+    polarConfigured: Boolean(serverData && serverData.polarConfigured),
+    paymongoConfigured: Boolean(serverData && serverData.paymongoConfigured),
+  });
+  pricingLoading = false;
+}
+$('pay-polar').onclick = async () => {
+  const btn = $('pay-polar'), note = $('pay-note'), ok = $('pay-ok'), err = $('pay-err');
+  note.hidden = true; ok.hidden = true; err.hidden = true;
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Opening checkout…';
+  try {
+    const r = await fetch('/api/polar/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: fbUser ? fbUser.email : '',
+        uid: fbUser ? fbUser.uid : '',
+        successUrl: location.origin + location.pathname + '?payment=success',
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok && data.url && /^https:\/\//.test(data.url)) {
+      location.href = data.url;
+      return;
+    }
+    if (r.status === 503 || data.configured === false) {
+      note.textContent = 'Polar.sh checkout will activate as soon as POLAR_ACCESS_TOKEN and POLAR_PRODUCT_ID are configured on the server.';
+      note.hidden = false;
+    } else {
+      err.textContent = data.error || 'Could not start Polar.sh checkout. Try again shortly.';
+      err.hidden = false;
+    }
+  } catch {
+    note.textContent = 'Polar.sh checkout requires the server API endpoint with your Polar.sh credentials configured.';
+    note.hidden = false;
+  } finally {
+    btn.disabled = false; btn.textContent = orig;
+  }
+};
+$('pay-gcash').onclick = async () => {
+  const btn = $('pay-gcash'), note = $('pay-note'), ok = $('pay-ok'), err = $('pay-err');
+  note.hidden = true; ok.hidden = true; err.hidden = true;
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Opening GCash checkout…';
+  try {
+    const r = await fetch('/api/paymongo/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: fbUser ? fbUser.email : '',
+        uid: fbUser ? fbUser.uid : '',
+        successUrl: location.origin + location.pathname + '?payment=success&provider=gcash',
+        cancelUrl: location.origin + location.pathname + '?payment=cancelled&provider=gcash',
+      }),
+    });
+    const data = await r.json().catch(() => ({}));
+    if (r.ok && data.url && /^https:\/\//.test(data.url)) {
+      location.href = data.url;
+      return;
+    }
+    if (r.status === 503 || data.configured === false) {
+      note.textContent = 'GCash gateway checkout will activate once PAYMONGO_SECRET_KEY is configured on the server.';
+      note.hidden = false;
+    } else {
+      err.textContent = data.error || 'Could not start GCash checkout. Try again shortly.';
+      err.hidden = false;
+    }
+  } catch {
+    note.textContent = 'GCash checkout requires the server API endpoint with PAYMONGO_SECRET_KEY configured.';
+    note.hidden = false;
+  } finally {
+    btn.disabled = false; btn.textContent = orig;
+  }
+};
+
 async function copyLink(m, b, li) {
   if (!store || !store.data.shareUrl) { $('share-url').focus(); return; }
   const link = linkFor(m);
@@ -2413,7 +3077,7 @@ async function publishState(next, btn, errEl, flag, val = '1') {
   const html = buildDoc(next);
   if (html.length > 15e6) return saveErr(errEl, 'too_large');
   if (!art) {
-    if (DEV) { STATE = next; draft = null; editId = null; await loadMine(); if (flag === 'hc-saved') { tab = 'cards'; selId = val; toast('Card saved'); } else toast('Card removed'); showMaker(); return; }
+    if (DEV || !(window.claude && window.claude.use)) { STATE = next; draft = null; editId = null; await loadMine(); if (flag === 'hc-saved') { tab = 'cards'; selId = val; toast('Card saved'); } else toast('Card removed'); showMaker(); return; }
     return saveErr(errEl, 'not_granted');
   }
   const label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
@@ -2425,7 +3089,49 @@ const nextState = cards => ({ v: 2, owner: ownerFp, cards });
 $('save').onclick = async () => {
   const errEl = $('save-err'), say = t => { errEl.textContent = t; errEl.hidden = false; }; errEl.hidden = true;
   if (!draft.msg.trim()) { say('Write a message first.'); $('f-msg').focus(); return; }
-  if (!editId && mine.length >= MAX_CARDS) return say('This copy already holds 10 cards. Remove one, or duplicate the template again for more.');
+  if (!editId && mine.length >= MAX_CARDS) return say('This account holds up to 10 cards. Remove one to make another.');
+  if (fbUser && fbDb) {
+    const btn = $('save'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
+    const id = editId || (crypto.getRandomValues ? randKey(12) : ('c_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8)));
+    const tpl = TEMPLATES.some(t => t.id === draft.tpl) ? draft.tpl : 'christmas';
+    const to = draft.to.trim().slice(0, 40);
+    const msg = draft.msg.trim().slice(0, 500);
+    const from = draft.from.trim().slice(0, 40);
+    const hasPhoto = Boolean(draft.photo);
+    const path = 'users/' + fbUser.uid + '/cards/' + id;
+    try {
+      await syncUserProfile(fbUser);
+      const ref = doc(fbDb, 'users', fbUser.uid, 'cards', id);
+      const wallRef = doc(fbDb, 'wallCards', id);
+      if (editId) {
+        await updateDoc(ref, { tpl, to, msg, from, hasPhoto, updatedAt: serverTimestamp() });
+        const wSnap = await getDoc(wallRef);
+        if (wSnap.exists()) {
+          await updateDoc(wallRef, { tpl, to, msg, from, hasPhoto, updatedAt: serverTimestamp() });
+        } else {
+          await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        }
+      } else {
+        const payload = { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        await setDoc(ref, payload);
+        await setDoc(wallRef, payload);
+      }
+      saveLocalPhoto(fbUser.uid, id, draft.photo || null);
+      draft = null; editId = null;
+      try { sessionStorage.removeItem('hc-draft'); } catch {}
+      await loadFbCards(fbUser);
+      try { await loadWallCards(); } catch (e) { console.error(e); }
+      tab = 'cards'; selId = id;
+      btn.disabled = false; btn.textContent = label;
+      toast('Card saved');
+      showMaker();
+    } catch (error) {
+      btn.disabled = false; btn.textContent = label;
+      say('Could not save your card. Please try again.');
+      try { handleFirestoreError(error, editId ? OperationType.UPDATE : OperationType.CREATE, path); } catch {}
+    }
+    return;
+  }
   if (!store) return saveErr(errEl, 'not_granted');
   if (!crypto.subtle) return say('Saving needs a secure connection. Open your copy on claude.ai.');
   const btn = $('save'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Saving…';
@@ -2440,7 +3146,28 @@ $('save').onclick = async () => {
     await publishState(nextState(cards), btn, errEl, 'hc-saved', id);
   } catch (e) { btn.disabled = false; btn.textContent = label; saveErr(errEl, e && e.code); }
 };
-function removeCard(id, btn) { publishState(nextState(STATE.cards.filter(e => e.id !== id)), btn, $('cards-err'), 'hc-deleted'); }
+async function removeCard(id, btn) {
+  if (fbUser && fbDb) {
+    const errEl = $('cards-err'); errEl.hidden = true;
+    const path = 'users/' + fbUser.uid + '/cards/' + id;
+    if (btn) btn.disabled = true;
+    try {
+      await deleteDoc(doc(fbDb, 'users', fbUser.uid, 'cards', id));
+      try { await deleteDoc(doc(fbDb, 'wallCards', id)); } catch (e) { console.error('Wall card delete skipped:', e); }
+      saveLocalPhoto(fbUser.uid, id, null);
+      await loadFbCards(fbUser);
+      try { await loadWallCards(); } catch (e) { console.error(e); }
+      toast('Card removed');
+      showMaker();
+    } catch (error) {
+      if (btn) btn.disabled = false;
+      errEl.textContent = 'Could not remove that card. Please try again.'; errEl.hidden = false;
+      try { handleFirestoreError(error, OperationType.DELETE, path); } catch {}
+    }
+    return;
+  }
+  publishState(nextState(STATE.cards.filter(e => e.id !== id)), btn, $('cards-err'), 'hc-deleted');
+}
 $('pbar-back').onclick = () => { friendPreview = null; route(); };
 $('r-open').onclick = () => setOpen(true);
 $('r-close').onclick = () => setOpen(false, 1.6);
@@ -2457,52 +3184,317 @@ $('rd-x').onclick = () => { $('reader').hidden = true; setTimeout(showBack, 600)
 for (const id of ['howto', 'reader']) $(id).addEventListener('click', e => { if (e.target.id === id) $(id).hidden = true; });
 addEventListener('keydown', e => { if (e.key === 'Escape') { $('howto').hidden = true; $('reader').hidden = true; } });
 
-/* ---------- card wall ---------- */
-const WALL_SAMPLES = [['christmas','Ana','Sam'],['holidays','Grandma','Leo'],['newyear','The Reyes family','Mia'],['holidays','Jo','Priya'],['christmas','Dad','Kit'],['newyear','Noor','Ben'],['christmas','Theo','June'],['holidays','Mr. Cruz','Class 4B']];
-let wx = 0, wy = 0, grab = null, topZ = 1;
-function panTo(x, y) { const w = $('wall'), b = $('board'); wx = clamp(x, w.clientWidth - b.offsetWidth, 0); wy = clamp(y, w.clientHeight - b.offsetHeight, 0); b.style.transform = 'translate(' + wx + 'px,' + wy + 'px)'; }
+/* ---------- card wall 3D cube ---------- */
+const WALL_W = 4200, WALL_H = 2700, WALL_MAX = 1.65;
+let wx = 0, wy = 0, wallScale = 1, grab = null, topZ = 1, wallCount = 0, wallBusy = false, cubePos = 'front';
+function syncCubeDepth() {
+  const w = $('wall'), cube = $('cube');
+  if (!w || !cube) return;
+  const d = Math.max(240, Math.round((w.clientWidth || innerWidth) / 2));
+  cube.style.setProperty('--cube-d', d + 'px');
+}
+function setCubePos(pos, animCls) {
+  const w = $('wall'), cube = $('cube');
+  cubePos = pos;
+  cube.classList.remove('pos-front', 'pos-auth', 'pos-exit', 'anim-to-auth', 'anim-to-front', 'anim-auth-exit', 'anim-front-exit');
+  void cube.offsetWidth;
+  if (animCls) cube.classList.add(animCls);
+  else cube.classList.add('pos-' + pos);
+  w.classList.toggle('is-auth', pos === 'auth');
+  w.classList.toggle('is-exit', pos === 'exit');
+}
+function wallMinScale() {
+  const w = $('wall');
+  return Math.max(0.28, w.clientWidth / WALL_W, w.clientHeight / WALL_H);
+}
+function fitWall() {
+  const w = $('wall'), b = $('board');
+  b.style.width = WALL_W + 'px'; b.style.height = WALL_H + 'px';
+  syncCubeDepth();
+  const cols = Math.max(1, Math.ceil(wallCount / 2));
+  const contentW = Math.max(2100, cols * 310 + 900);
+  const contentH = wallCount < 3 ? 1120 : 1540;
+  wallScale = clamp(Math.min(w.clientWidth / contentW, w.clientHeight / contentH, 0.58), wallMinScale(), 0.58);
+  return { w, b };
+}
+function panTo(x, y) {
+  const w = $('wall'), bw = WALL_W * wallScale, bh = WALL_H * wallScale;
+  wx = bw > w.clientWidth ? clamp(x, w.clientWidth - bw, 0) : (w.clientWidth - bw) / 2;
+  wy = bh > w.clientHeight ? clamp(y, w.clientHeight - bh, 0) : (w.clientHeight - bh) / 2;
+  $('board').style.transform = 'translate(' + wx + 'px,' + wy + 'px) scale(' + wallScale + ')';
+}
+function zoomAt(nextScale, sx, sy) {
+  if (wallBusy || cubePos !== 'front') return;
+  const ns = clamp(nextScale, wallMinScale(), WALL_MAX);
+  if (Math.abs(ns - wallScale) < 0.0005) return;
+  const bx = (sx - wx) / wallScale, by = (sy - wy) / wallScale;
+  wallScale = ns;
+  panTo(sx - bx * wallScale, sy - by * wallScale);
+}
+async function goToMaker(btn) {
+  if (wallBusy) return;
+  wallBusy = true;
+  if (btn) btn.classList.add('is-pressed');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  await wait(reduce ? 0 : 165);
+  if (btn) btn.classList.remove('is-pressed');
+  const useFirebase = !(window.claude && window.claude.use);
+  if (useFirebase && !fbReady) await initFirebase();
+  if (useFirebase && fbReady && !fbUser) {
+    $('g-err').hidden = true;
+    $('g-signup-label').textContent = 'Sign in with Google';
+    $('g-signup').disabled = false;
+    $('g-newuser').disabled = false;
+    if (reduce) {
+      setCubePos('auth');
+      wallBusy = false;
+      $('g-signup').focus();
+      return;
+    }
+    $('wall').classList.add('turning');
+    setCubePos('auth', 'anim-to-auth');
+    await wait(1060);
+    setCubePos('auth');
+    $('wall').classList.remove('turning');
+    wallBusy = false;
+    $('g-signup').focus();
+    return;
+  }
+  if (!store && !useFirebase) {
+    // claude.ai context without store stays handled cleanly
+  } else if (!store) {
+    try { store = await openStore(); ownerFp = ownerFp || 'dev'; } catch {}
+  }
+  if (!owner && !useFirebase) owner = true;
+  if (fbUser) owner = true;
+  tab = mine.length ? 'cards' : 'make';
+  mkStep = draft ? 'edit' : 'pick';
+  if (owner) showMaker();
+  if (reduce) { closeWall(); return; }
+  $('wall').classList.add('turning');
+  setCubePos('exit', 'anim-front-exit');
+  await wait(1040);
+  $('wall').classList.add('is-fading');
+  await wait(420);
+  closeWall();
+}
+async function backToWall() {
+  if (wallBusy || cubePos !== 'auth') return;
+  wallBusy = true;
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  $('g-err').hidden = true;
+  if (reduce) { setCubePos('front'); wallBusy = false; return; }
+  $('wall').classList.add('turning');
+  setCubePos('front', 'anim-to-front');
+  await wait(960);
+  setCubePos('front');
+  $('wall').classList.remove('turning');
+  wallBusy = false;
+}
+async function handleGoogleSignup(mode = 'signin') {
+  if (wallBusy) return;
+  const errEl = $('g-err'), btn = $('g-signup'), newBtn = $('g-newuser'), lbl = $('g-signup-label');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  errEl.hidden = true;
+  if (!fbReady) {
+    btn.disabled = true; newBtn.disabled = true; lbl.textContent = 'Preparing sign-in…';
+    await initFirebase();
+    btn.disabled = false; newBtn.disabled = false; lbl.textContent = 'Sign in with Google';
+  }
+  if (!fbAuth || !fbDb) {
+    errEl.textContent = 'Google sign-in is unavailable right now. Please try again shortly.';
+    errEl.hidden = false;
+    return;
+  }
+  btn.disabled = true; newBtn.disabled = true;
+  lbl.textContent = mode === 'signup' ? 'Signing up…' : 'Signing in…';
+  wallBusy = true; popupAuthActive = true;
+  let cred;
+  try {
+    // Call signInWithPopup synchronously inside the click gesture so browsers do not block the popup.
+    cred = await signInWithPopup(fbAuth, googleProvider);
+  } catch (e) {
+    popupAuthActive = false;
+    btn.disabled = false; newBtn.disabled = false; lbl.textContent = 'Sign in with Google'; wallBusy = false;
+    const code = e && e.code ? String(e.code) : '';
+    console.error('Google sign-in failed:', code || e);
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      errEl.textContent = 'Sign-in was cancelled. Click the button to try again.';
+    } else if (code === 'auth/popup-blocked') {
+      errEl.textContent = 'Your browser blocked the sign-in popup. Please allow popups for this site and try again.';
+    } else if (code === 'auth/unauthorized-domain') {
+      errEl.textContent = 'This domain (' + location.hostname + ') is not authorized in Firebase Authentication yet.';
+    } else if (code === 'auth/operation-not-allowed') {
+      errEl.textContent = 'Google sign-in is not enabled in Firebase Authentication.';
+    } else if (code === 'auth/network-request-failed') {
+      errEl.textContent = 'Network error during Google sign-in. Check your connection and try again.';
+    } else if (code === 'auth/web-storage-unsupported') {
+      errEl.textContent = 'Please enable browser storage/cookies to sign in with Google.';
+    } else {
+      errEl.textContent = 'Could not sign in with Google' + (code ? ' (' + code + ')' : '') + '. Please try again.';
+    }
+    errEl.hidden = false;
+    return;
+  }
+  fbUser = cred.user;
+  owner = true;
+  updateAcctBar();
+  let syncWarning = false;
+  try {
+    await syncUserProfile(fbUser);
+    await loadFbCards(fbUser);
+    await loadWallCards();
+  } catch (syncErr) {
+    syncWarning = true;
+    console.error('Profile/cards sync after sign-in failed:', syncErr);
+  } finally {
+    popupAuthActive = false;
+  }
+  tab = mine.length ? 'cards' : 'make';
+  mkStep = draft ? 'edit' : 'pick';
+  showMaker();
+  lbl.textContent = 'Signed in';
+  if (syncWarning) toast('Signed in — saved cards will sync shortly.');
+  if (reduce) { closeWall(); return; }
+  $('wall').classList.add('turning');
+  setCubePos('exit', 'anim-auth-exit');
+  await wait(900);
+  $('wall').classList.add('is-fading');
+  await wait(420);
+  closeWall();
+}
+$('g-signup').onclick = () => handleGoogleSignup('signin');
+$('g-newuser').onclick = () => handleGoogleSignup('signup');
+$('g-back').onclick = backToWall;
+$('fb-signout').onclick = async () => {
+  if (!fbAuth) return;
+  try {
+    await signOut(fbAuth);
+  } catch (e) { console.error(e); }
+  fbUser = null; owner = false; mine = []; draft = null; editId = null; selId = null;
+  updateAcctBar();
+  showTour();
+  loadWallCards().then(() => {
+    if (!$('wall').hidden && cubePos === 'front' && !wallBusy) openWall();
+  }).catch(e => console.error(e));
+  openWall();
+  toast('Signed out');
+};
+function buildWallTitle() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const emb = document.createElement('div'); emb.className = 'wall-emboss';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'wall-arch'); svg.setAttribute('viewBox', '0 0 2000 330');
+  svg.setAttribute('width', '2000'); svg.setAttribute('height', '330'); svg.setAttribute('aria-label', 'The Holiday Wall');
+  const defs = document.createElementNS(ns, 'defs');
+  const p = document.createElementNS(ns, 'path'); p.setAttribute('id', 'wall-arch-p'); p.setAttribute('d', 'M 80,290 Q 1000,30 1920,290');
+  defs.append(p); svg.append(defs);
+  const layers = [
+    ['0.7,2.4', 'rgba(255,246,228,.62)'],
+    ['-0.6,-1.7', 'rgba(42,24,10,.30)'],
+    ['0,0', 'rgba(82,56,30,.54)'],
+  ];
+  for (const [tr, fill] of layers) {
+    const tx = document.createElementNS(ns, 'text');
+    tx.setAttribute('fill', fill);
+    if (tr !== '0,0') { tx.setAttribute('transform', 'translate(' + tr + ')'); tx.setAttribute('aria-hidden', 'true'); }
+    const tp = document.createElementNS(ns, 'textPath');
+    tp.setAttribute('href', '#wall-arch-p'); tp.setAttribute('startOffset', '50%');
+    tp.textContent = 'THE HOLIDAY WALL';
+    tx.append(tp); svg.append(tx);
+  }
+  const er = document.createElement('div'); er.className = 'wall-rule'; er.setAttribute('aria-hidden', 'true');
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wall-make'; btn.className = 'wall-btn-emboss';
+  btn.textContent = 'Make a card';
+  btn.onclick = () => goToMaker(btn);
+  emb.append(svg, er, btn);
+  return emb;
+}
 function openWall() {
-  const w = $('wall'), b = $('board'), own = owner ? mine.filter(m => m.card) : [];
-  const items = own.length ? own.map(m => ({ c: m.card })) : WALL_SAMPLES.map(([tpl, to, from]) => ({ c: { tpl, to, from }, sample: true }));
+  const w = $('wall'), b = $('board');
+  const items = fbReady
+    ? wallCards.filter(m => m.card).map(m => ({ c: m.card }))
+    : (owner ? mine.filter(m => m.card).map(m => ({ c: m.card })) : []);
+  if (fbReady && !wallLoaded && !wallLoadPromise) {
+    loadWallCards().then(() => {
+      if (!$('wall').hidden && cubePos === 'front' && !wallBusy) openWall();
+    }).catch(e => console.error(e));
+  }
+  wallCount = items.length; wallBusy = false;
+  w.classList.remove('turning', 'pan', 'is-fading', 'is-auth', 'is-exit');
   w.hidden = false; b.textContent = ''; topZ = 1;
-  $('wall-sub').textContent = (own.length ? 'Your cards. Only you can see them here.' : 'Sample cards.') + ' Drag the wall, or move a card.';
+  setCubePos('front');
+  fitWall();
+  const clusterTop = Math.round(WALL_H / 2 - (items.length === 0 ? 220 : items.length < 3 ? 450 : 590));
+  const emb = buildWallTitle();
+  emb.style.top = clusterTop + 'px';
+  b.append(emb);
+  if (!items.length) {
+    const empty = document.createElement('p');
+    empty.className = 'wall-empty';
+    empty.textContent = fbReady && !wallLoaded
+      ? 'Loading cards…'
+      : 'No cards on the wall yet. Create the first one.';
+    empty.style.top = (clusterTop + 370) + 'px';
+    b.append(empty);
+    panTo(w.clientWidth / 2 - (WALL_W / 2) * wallScale, w.clientHeight / 2 - (clusterTop + 215) * wallScale);
+    return;
+  }
   const cols = Math.ceil(items.length / 2), r = rng(8);
   items.forEach((it, i) => {
     const c = it.c, el = document.createElement('button'), t = TEMPLATES.find(t => t.id === tplOf(c));
     el.type = 'button'; el.className = 'pin' + (i % 3 === 1 ? ' tack' : '');
     const add = (tag, cls, text, src) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; if (src) { n.src = src; n.alt = ''; n.draggable = false; } el.append(n); };
     add('img', 'art', '', THUMBS[t.id]); if (c.photo && c.photo !== 'sample') add('img', 'snap', '', c.photo);
-    add('b', '', 'To ' + (c.to || 'a friend')); add('small', '', (it.sample ? 'Sample · ' : c.from ? 'From ' + c.from + ' · ' : '') + t.label);
+    add('b', '', 'To ' + (c.to || 'a friend')); add('small', '', (c.from ? 'From ' + c.from + ' · ' : '') + t.label);
     const col = Math.floor(i / 2), row = i % 2;
-    el.style.left = (b.offsetWidth / 2 + (col - cols / 2) * 310 + row * 90 - 20 + r() * 40) + 'px';
-    el.style.top = (items.length < 3 ? 260 : 150 + row * 390) + r() * 50 + 'px';
-    el.style.rotate = (r() * 12 - 6) + 'deg';
+    const rot = r() * 12 - 6;
+    el.style.left = (WALL_W / 2 + (col - cols / 2) * 310 + row * 90 - 20 + r() * 40) + 'px';
+    el.style.top = (clusterTop + (items.length < 3 ? 390 : 375 + row * 385)) + r() * 45 + 'px';
+    el.style.setProperty('--r', rot.toFixed(2) + 'deg');
+    el.style.setProperty('--sway', ((col % 2 ? 1 : -1) * (10 + r() * 9)).toFixed(1) + 'deg');
+    el.style.setProperty('--liftz', (30 + col * 10 + r() * 16).toFixed(1) + 'px');
+    el.style.setProperty('--delay', (col * 36 + row * 22) + 'ms');
     el.openIt = () => {
+      if (wallBusy || cubePos !== 'front') return;
       closeWall();
-      if (!it.sample) { friendPreview = c; route(); }
-      else if (owner) { pickTpl = c.tpl; tab = 'make'; mkStep = 'pick'; showMaker(); }
-      else { tourTpl = c.tpl; showTour(); }
+      friendPreview = c;
+      route();
     };
     el.onclick = e => { if (e.detail === 0) el.openIt(); };
-    el.onfocus = () => { if (!el.matches(':focus-visible')) return; w.scrollLeft = w.scrollTop = 0; panTo(w.clientWidth / 2 - el.offsetLeft - 116, w.clientHeight / 2 - el.offsetTop - 170); };
+    el.onfocus = () => { if (!el.matches(':focus-visible')) return; w.scrollLeft = w.scrollTop = 0; panTo(w.clientWidth / 2 - (el.offsetLeft + 116) * wallScale, w.clientHeight / 2 - (el.offsetTop + 170) * wallScale); };
     b.append(el);
   });
-  panTo((w.clientWidth - b.offsetWidth) / 2, 0);
+  const midY = clusterTop + (items.length < 3 ? 450 : 605);
+  panTo(w.clientWidth / 2 - (WALL_W / 2) * wallScale, w.clientHeight / 2 - midY * wallScale);
 }
-function closeWall() { $('wall').hidden = true; grab = null; }
+function closeWall() {
+  const w = $('wall');
+  w.hidden = true; w.classList.remove('turning', 'pan', 'is-fading', 'is-auth', 'is-exit');
+  setCubePos('front');
+  grab = null; wallBusy = false;
+}
+addEventListener('resize', () => {
+  if ($('wall').hidden) return;
+  syncCubeDepth();
+  if (wallBusy || cubePos !== 'front') return;
+  const w = $('wall'), cx = (w.clientWidth / 2 - wx) / wallScale, cy = (w.clientHeight / 2 - wy) / wallScale;
+  wallScale = clamp(wallScale, wallMinScale(), WALL_MAX);
+  panTo(w.clientWidth / 2 - cx * wallScale, w.clientHeight / 2 - cy * wallScale);
+});
 $('wall').addEventListener('pointerdown', e => {
-  if (grab || e.button || e.target.closest('.wallhead')) return;
+  if (wallBusy || cubePos !== 'front' || grab || e.button || e.target.closest('.wall-btn-emboss') || e.target.closest('.cube-right')) return;
   const el = e.target.closest('.pin');
   grab = { id: e.pointerId, el, x: e.clientX, y: e.clientY, ox: el ? el.offsetLeft : wx, oy: el ? el.offsetTop : wy, moved: false };
   $('wall').setPointerCapture(e.pointerId);
   if (el) { el.style.zIndex = ++topZ; el.classList.add('lift'); } else $('wall').classList.add('pan');
 });
 $('wall').addEventListener('pointermove', e => {
-  if (!grab || e.pointerId !== grab.id) return;
-  const dx = e.clientX - grab.x, dy = e.clientY - grab.y, b = $('board');
+  if (wallBusy || cubePos !== 'front' || !grab || e.pointerId !== grab.id) return;
+  const dx = e.clientX - grab.x, dy = e.clientY - grab.y;
   if (Math.hypot(dx, dy) > 5) grab.moved = true;
   if (!grab.moved) return;
-  if (grab.el) { grab.el.style.left = clamp(grab.ox + dx, 0, b.offsetWidth - 232) + 'px'; grab.el.style.top = clamp(grab.oy + dy, 0, b.offsetHeight - 340) + 'px'; }
+  if (grab.el) { grab.el.style.left = clamp(grab.ox + dx / wallScale, 0, WALL_W - 232) + 'px'; grab.el.style.top = clamp(grab.oy + dy / wallScale, 0, WALL_H - 340) + 'px'; }
   else panTo(grab.ox + dx, grab.oy + dy);
 });
 function drop_(e) {
@@ -2511,9 +3503,22 @@ function drop_(e) {
   if (el) { el.classList.remove('lift'); if (!moved && e.type === 'pointerup') el.openIt(); }
 }
 $('wall').addEventListener('pointerup', drop_); $('wall').addEventListener('pointercancel', drop_);
-$('wall').addEventListener('wheel', e => { e.preventDefault(); panTo(wx - (e.deltaX || e.deltaY), wy - (e.deltaX ? e.deltaY : 0)); }, { passive: false });
-$('wall-open').onclick = openWall;
-$('wall-make').onclick = () => { closeWall(); if (owner) { tab = 'make'; mkStep = draft ? 'edit' : 'pick'; showMaker(); } };
+$('wall').addEventListener('wheel', e => {
+  if (cubePos !== 'front') return;
+  e.preventDefault();
+  if (wallBusy) return;
+  const dy = e.deltaMode === 1 ? e.deltaY * 18 : e.deltaMode === 2 ? e.deltaY * 400 : e.deltaY;
+  const factor = Math.exp(-dy * (e.ctrlKey ? 0.007 : 0.0016));
+  zoomAt(wallScale * factor, e.clientX, e.clientY);
+}, { passive: false });
+$('wall-open').onclick = () => {
+  openWall();
+  if (fbReady) {
+    loadWallCards().then(() => {
+      if (!$('wall').hidden && cubePos === 'front' && !wallBusy) openWall();
+    }).catch(e => console.error(e));
+  }
+};
 
 /* ---------- boot ---------- */
 (async () => {
@@ -2529,12 +3534,17 @@ $('wall-make').onclick = () => { closeWall(); if (owner) { tab = 'make'; mkStep 
     const [u, a] = await Promise.all([claude.use('user').catch(() => null), claude.use('artifact').catch(() => null)]);
     art = a; try { owner = !!(u && await u.isOwner()); } catch { owner = false; }
     claude.use('db').then(d => { if (!d) document.body.classList.add('no-db'); }, () => document.body.classList.add('no-db')); // signed out: Claude shows a sign-in bar at the bottom
-  } else { owner = DEV === 'owner'; if (DEV === 'friend' && !STATE.card && !STATE.cards.length) STATE.card = SAMPLE; }
+  } else {
+    await initFirebase();
+    if (!fbUser) owner = DEV === 'owner';
+    if (DEV === 'friend' && !STATE.card && !STATE.cards.length) STATE.card = SAMPLE;
+  }
   await readHash();
   if (owner) {
     try { store = await openStore(); } catch { store = null; }
     if (uid && crypto.subtle) { ownerFp = await fingerprint(uid); foreign = !!(STATE.owner && STATE.owner !== ownerFp); }
-    if (crypto.subtle) await loadMine();
+    if (fbUser && fbDb) await loadFbCards(fbUser);
+    else if (crypto.subtle) await loadMine();
     // forget keys of cards no longer in the page
     const keys = store && store.data.keys;
     if (keys && !foreign) { const live = new Set(STATE.cards.map(e => e.id)), kept = Object.fromEntries(Object.entries(keys).filter(([k]) => live.has(k))); if (Object.keys(kept).length < Object.keys(keys).length) store.save({ ...store.data, keys: kept }).catch(() => {}); }
