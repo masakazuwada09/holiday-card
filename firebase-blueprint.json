@@ -80,6 +80,10 @@
           "type": "boolean",
           "description": "Whether anyone with the link can view this card without signing in (defaults to true)."
         },
+        "showOnWall": {
+          "type": "boolean",
+          "description": "Whether this card appears publicly on The Holiday Wall gallery (defaults to true)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

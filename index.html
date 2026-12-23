@@ -2517,7 +2517,10 @@ function initFirebase() {
   fbInitPromise = (async () => {
     if (window.claude && window.claude.use) { fbReady = false; return false; }
     try {
-      const res = await fetch('/firebase-applet-config.json', { cache: 'no-store' });
+      const res = await Promise.race([
+        fetch('/firebase-applet-config.json', { cache: 'no-store' }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Firebase config timeout')), 8000)),
+      ]);
       if (!res.ok) throw new Error('Missing Firebase config');
       const cfg = await res.json();
       if (!cfg || !cfg.apiKey || !cfg.projectId || !cfg.firestoreDatabaseId) {
@@ -2528,10 +2531,15 @@ function initFirebase() {
       fbDb = getFirestore(fbApp, cfg.firestoreDatabaseId);
       fbReady = true;
       testConnection();
-      loadWallCards().catch(e => console.error(e));
+      loadWallCards().then(() => {
+        if (!$('wall').hidden && cubePos === 'front' && !wallBusy) openWall();
+      }).catch(e => console.error(e));
       fbAuthResolved = new Promise(resolve => {
         let first = true;
+        const done = v => { if (first) { first = false; resolve(v); } };
+        const t = setTimeout(() => done(null), 8000);
         onAuthStateChanged(fbAuth, async user => {
+          clearTimeout(t);
           fbUser = user || null;
           updateAcctBar();
           if (fbUser) {
@@ -2551,7 +2559,7 @@ function initFirebase() {
           if (!first && !popupAuthActive && !wallBusy && !$('wall').hidden && cubePos === 'front') {
             openWall();
           }
-          if (first) { first = false; resolve(fbUser); }
+          done(fbUser);
         });
       });
       await fbAuthResolved;
@@ -2594,15 +2602,19 @@ function syncUserProfile(user) {
   return p;
 }
 
-let wallCards = [], wallLoaded = false, wallLoadPromise = null;
+let wallCards = [], wallLoaded = false, wallLoadFailed = false, wallLoadPromise = null;
 async function loadWallCards() {
-  if (!fbDb) { wallCards = []; wallLoaded = false; return wallCards; }
+  if (!fbDb) { wallCards = []; wallLoaded = false; wallLoadFailed = false; return wallCards; }
   if (wallLoadPromise) return wallLoadPromise;
   const path = 'wallCards';
+  wallLoadFailed = false;
   wallLoadPromise = (async () => {
     try {
       const q = query(collection(fbDb, 'wallCards'), orderBy('updatedAt', 'desc'), limit(60));
-      const snap = await getDocs(q);
+      const snap = await Promise.race([
+        getDocs(q),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('Wall load timeout')), 12000)),
+      ]);
       const photos = fbUser ? readLocalPhotos(fbUser.uid) : {};
       const rows = [];
       snap.forEach(d => {
@@ -2613,6 +2625,7 @@ async function loadWallCards() {
         rows.push({
           id: d.id,
           ownerId: data.ownerId || '',
+          showOnWall: data.showOnWall !== false,
           card: {
             tpl: TEMPLATES.some(t => t.id === data.tpl) ? data.tpl : 'christmas',
             to: typeof data.to === 'string' ? data.to : '',
@@ -2620,14 +2633,17 @@ async function loadWallCards() {
             from: typeof data.from === 'string' ? data.from : '',
             photo: fbUser && data.ownerId === fbUser.uid ? (photos[d.id] || null) : null,
             hasPhoto: Boolean(data.hasPhoto),
+            showOnWall: data.showOnWall !== false,
             at,
           },
         });
       });
       wallCards = rows;
       wallLoaded = true;
+      wallLoadFailed = false;
       return rows;
     } catch (error) {
+      wallLoadFailed = true;
       handleFirestoreError(error, OperationType.LIST, path);
     } finally {
       wallLoadPromise = null;
@@ -2713,6 +2729,7 @@ async function syncExistingCardsToWall(user) {
             msg: m.card.msg.slice(0, 500),
             from: (m.card.from || '').slice(0, 40),
             hasPhoto: Boolean(m.card.hasPhoto || m.card.photo),
+            showOnWall: m.card.showOnWall !== false,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           });
@@ -2765,6 +2782,7 @@ async function loadFbCards(user) {
           photo: photos[d.id] || null,
           hasPhoto: Boolean(data.hasPhoto),
           isPublic: data.isPublic !== false,
+          showOnWall: data.showOnWall !== false,
           at,
         },
       });
@@ -2977,6 +2995,7 @@ function renderCards() {
     li.append(sub);
     if (m.card && cloudMode) {
       const isPub = m.card.isPublic !== false;
+      const onWall = m.card.showOnWall !== false;
       const row = document.createElement('div'); row.className = 'crd-share';
       const meta = document.createElement('div'); meta.className = 'crd-share-meta';
       const st = document.createElement('strong'); st.textContent = 'Anyone with the link';
@@ -2989,6 +3008,21 @@ function renderCards() {
       sw.onclick = () => toggleCardPublic(m, sw, sm2, li);
       row.append(meta, sw);
       li.append(row);
+
+      const wRow = document.createElement('div'); wRow.className = 'crd-share';
+      const wMeta = document.createElement('div'); wMeta.className = 'crd-share-meta';
+      const wSt = document.createElement('strong'); wSt.textContent = 'Show on Card Wall';
+      const wSm = document.createElement('small');
+      wSm.textContent = !isPub ? 'Hidden while link sharing is off' : (onWall ? 'Visible on The Holiday Wall' : 'Hidden from The Holiday Wall');
+      wMeta.append(wSt, wSm);
+      const wSw = document.createElement('button'); wSw.type = 'button'; wSw.className = 'sw-toggle';
+      wSw.setAttribute('role', 'switch');
+      wSw.setAttribute('aria-checked', String(isPub && onWall));
+      wSw.setAttribute('aria-label', 'Show or hide this card on The Holiday Wall');
+      wSw.disabled = !isPub;
+      wSw.onclick = () => toggleCardWall(m, wSw, wSm);
+      wRow.append(wMeta, wSw);
+      li.append(wRow);
     }
     list.append(li);
   }
@@ -3009,6 +3043,7 @@ async function toggleCardPublic(m, sw, statusEl, li) {
   const msg = (m.card.msg || '').trim().slice(0, 500);
   const from = (m.card.from || '').trim().slice(0, 40);
   const hasPhoto = Boolean(m.card.hasPhoto || m.card.photo);
+  const showOnWall = m.card.showOnWall !== false;
   const path = 'users/' + fbUser.uid + '/cards/' + m.id;
   try {
     await updateDoc(doc(fbDb, 'users', fbUser.uid, 'cards', m.id), { isPublic: next, updatedAt: serverTimestamp() });
@@ -3016,9 +3051,9 @@ async function toggleCardPublic(m, sw, statusEl, li) {
     if (next) {
       const wSnap = await getDoc(wallRef);
       if (wSnap.exists()) {
-        await updateDoc(wallRef, { tpl, to, msg, from, hasPhoto, updatedAt: serverTimestamp() });
+        await updateDoc(wallRef, { tpl, to, msg, from, hasPhoto, showOnWall, updatedAt: serverTimestamp() });
       } else {
-        await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, showOnWall, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       }
       if (hasPhoto) {
         const photoData = m.card.photo || await fetchOwnerCardPhoto(fbUser.uid, m.id);
@@ -3033,12 +3068,51 @@ async function toggleCardPublic(m, sw, statusEl, li) {
     if (statusEl) statusEl.textContent = next ? 'Public — viewable without signing in' : 'Private — only you can see it';
     const shBtn = li && li.querySelector('.crd-actions .btn:not(.pri)');
     if (shBtn) shBtn.disabled = !next;
+    const wSw = li && li.querySelector('button[aria-label="Show or hide this card on The Holiday Wall"]');
+    if (wSw) {
+      wSw.disabled = !next;
+      wSw.setAttribute('aria-checked', String(next && showOnWall));
+      const wSm = wSw.parentElement && wSw.parentElement.querySelector('small');
+      if (wSm) wSm.textContent = !next ? 'Hidden while link sharing is off' : (showOnWall ? 'Visible on The Holiday Wall' : 'Hidden from The Holiday Wall');
+    }
     const oldBox = li && li.querySelector('.linkbox');
     if (oldBox && !next) oldBox.remove();
     try { await loadWallCards(); } catch (e) { console.error(e); }
     toast(next ? 'Anyone with the link can view this card' : 'Link sharing turned off');
   } catch (error) {
     errEl.textContent = 'Could not update sharing setting. Please try again.'; errEl.hidden = false;
+    try { handleFirestoreError(error, OperationType.UPDATE, path); } catch {}
+  } finally {
+    sw.disabled = false;
+  }
+}
+async function toggleCardWall(m, sw, statusEl) {
+  if (!fbUser || !fbDb || !m || !m.card || m.card.isPublic === false) return;
+  const next = m.card.showOnWall === false;
+  const errEl = $('cards-err'); errEl.hidden = true;
+  sw.disabled = true;
+  const tpl = TEMPLATES.some(t => t.id === m.card.tpl) ? m.card.tpl : 'christmas';
+  const to = (m.card.to || '').trim().slice(0, 40);
+  const msg = (m.card.msg || '').trim().slice(0, 500);
+  const from = (m.card.from || '').trim().slice(0, 40);
+  const hasPhoto = Boolean(m.card.hasPhoto || m.card.photo);
+  const path = 'users/' + fbUser.uid + '/cards/' + m.id;
+  try {
+    await updateDoc(doc(fbDb, 'users', fbUser.uid, 'cards', m.id), { showOnWall: next, updatedAt: serverTimestamp() });
+    const wallRef = doc(fbDb, 'wallCards', m.id);
+    const wSnap = await getDoc(wallRef);
+    if (wSnap.exists()) {
+      await updateDoc(wallRef, { showOnWall: next, updatedAt: serverTimestamp() });
+    } else {
+      await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, showOnWall: next, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+    }
+    m.card.showOnWall = next;
+    sw.setAttribute('aria-checked', String(next));
+    if (statusEl) statusEl.textContent = next ? 'Visible on The Holiday Wall' : 'Hidden from The Holiday Wall';
+    try { await loadWallCards(); } catch (e) { console.error(e); }
+    toast(next ? 'Card shown on Card Wall' : 'Card hidden from Card Wall');
+  } catch (error) {
+    errEl.textContent = 'Could not update Card Wall setting. Please try again.'; errEl.hidden = false;
     try { handleFirestoreError(error, OperationType.UPDATE, path); } catch {}
   } finally {
     sw.disabled = false;
@@ -3324,24 +3398,26 @@ $('save').onclick = async () => {
       const ref = doc(fbDb, 'users', fbUser.uid, 'cards', id);
       const wallRef = doc(fbDb, 'wallCards', id);
       let savedIsPublic = true;
+      let savedShowOnWall = true;
       if (editId) {
         const existingRow = mine.find(m => m.id === editId);
         savedIsPublic = existingRow && existingRow.card ? existingRow.card.isPublic !== false : true;
-        await updateDoc(ref, { tpl, to, msg, from, hasPhoto, isPublic: savedIsPublic, updatedAt: serverTimestamp() });
+        savedShowOnWall = existingRow && existingRow.card ? existingRow.card.showOnWall !== false : true;
+        await updateDoc(ref, { tpl, to, msg, from, hasPhoto, isPublic: savedIsPublic, showOnWall: savedShowOnWall, updatedAt: serverTimestamp() });
         const wSnap = await getDoc(wallRef);
         if (savedIsPublic) {
           if (wSnap.exists()) {
-            await updateDoc(wallRef, { tpl, to, msg, from, hasPhoto, updatedAt: serverTimestamp() });
+            await updateDoc(wallRef, { tpl, to, msg, from, hasPhoto, showOnWall: savedShowOnWall, updatedAt: serverTimestamp() });
           } else {
-            await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+            await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, showOnWall: savedShowOnWall, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
           }
         } else if (wSnap.exists()) {
           try { await deleteDoc(wallRef); } catch (e) { console.error('Wall card delete skipped:', e); }
         }
       } else {
-        const payload = { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, isPublic: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        const payload = { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, isPublic: true, showOnWall: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
         await setDoc(ref, payload);
-        await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, showOnWall: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       }
       const syncedPhoto = await syncCardPhotoDocs(fbUser.uid, id, draft.photo || null, savedIsPublic);
       saveLocalPhoto(fbUser.uid, id, syncedPhoto || draft.photo || null);
@@ -3640,26 +3716,30 @@ function buildWallTitle() {
   const er = document.createElement('div'); er.className = 'wall-rule'; er.setAttribute('aria-hidden', 'true');
   emb.append(svg, er);
   const isLoggedIn = Boolean(fbUser || (owner && (DEV === 'owner' || (window.claude && window.claude.use))));
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wall-make'; btn.className = 'wall-btn-emboss';
   if (isLoggedIn) {
-    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wall-make'; btn.className = 'wall-btn-emboss';
     btn.textContent = 'My Cards';
     btn.onclick = () => goToMaker(btn, 'cards');
-    emb.append(btn);
   } else {
-    emb.style.height = '240px';
+    btn.textContent = 'Make a card';
+    btn.onclick = () => goToMaker(btn, 'make');
   }
+  emb.append(btn);
   return emb;
 }
 function openWall() {
   const w = $('wall'), b = $('board');
   const isLoggedIn = Boolean(fbUser || (owner && (DEV === 'owner' || (window.claude && window.claude.use))));
   const items = fbReady
-    ? wallCards.filter(m => m.card).map(m => ({ id: m.id, c: m.card }))
-    : (owner ? mine.filter(m => m.card).map(m => ({ id: m.id, c: m.card })) : []);
-  if (fbReady && !wallLoaded && !wallLoadPromise) {
-    loadWallCards().then(() => {
+    ? wallCards.filter(m => m.card && m.showOnWall !== false).map(m => ({ id: m.id, c: m.card }))
+    : (owner ? mine.filter(m => m.card && m.card.showOnWall !== false).map(m => ({ id: m.id, c: m.card })) : []);
+  if (fbReady && !wallLoaded && !wallLoadFailed) {
+    (wallLoadPromise || loadWallCards()).then(() => {
       if (!$('wall').hidden && cubePos === 'front' && !wallBusy) openWall();
-    }).catch(e => console.error(e));
+    }).catch(e => {
+      console.error(e);
+      if (!$('wall').hidden && cubePos === 'front' && !wallBusy) openWall();
+    });
   }
   wallCount = items.length; wallBusy = false;
   w.classList.remove('turning', 'pan', 'is-fading', 'is-auth', 'is-exit');
@@ -3674,15 +3754,15 @@ function openWall() {
     const empty = document.createElement('p');
     empty.className = 'wall-empty';
     empty.textContent = fbReady && !wallLoaded
-      ? 'Loading cards…'
-      : (isLoggedIn ? 'No cards on the wall yet. Create the first one.' : 'No cards on the wall yet.');
-    empty.style.top = (clusterTop + (isLoggedIn ? 370 : 285)) + 'px';
+      ? (wallLoadFailed ? 'Couldn’t load cards right now. Please try again shortly.' : 'Loading cards…')
+      : (isLoggedIn ? 'No cards on the wall yet. Create the first one.' : 'No cards on the wall yet. Make the first one!');
+    empty.style.top = (clusterTop + 370) + 'px';
     b.append(empty);
-    panTo(w.clientWidth / 2 - (WALL_W / 2) * wallScale, w.clientHeight / 2 - (clusterTop + (isLoggedIn ? 215 : 185)) * wallScale);
+    panTo(w.clientWidth / 2 - (WALL_W / 2) * wallScale, w.clientHeight / 2 - (clusterTop + 215) * wallScale);
     return;
   }
   const cols = Math.ceil(items.length / 2), r = rng(8);
-  const pinBase = isLoggedIn ? 390 : 300;
+  const pinBase = 390;
   items.forEach((it, i) => {
     const c = it.c, el = document.createElement('button'), t = TEMPLATES.find(t => t.id === tplOf(c));
     el.type = 'button'; el.className = 'pin' + (i % 3 === 1 ? ' tack' : '');
@@ -3758,11 +3838,15 @@ $('wall').addEventListener('wheel', e => {
   zoomAt(wallScale * factor, e.clientX, e.clientY);
 }, { passive: false });
 $('wall-open').onclick = () => {
+  wallLoadFailed = false;
   openWall();
   if (fbReady) {
     loadWallCards().then(() => {
       if (!$('wall').hidden && cubePos === 'front' && !wallBusy) openWall();
-    }).catch(e => console.error(e));
+    }).catch(e => {
+      console.error(e);
+      if (!$('wall').hidden && cubePos === 'front' && !wallBusy) openWall();
+    });
   }
 };
 
