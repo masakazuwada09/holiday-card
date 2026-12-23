@@ -267,14 +267,16 @@ body.no-db.m-recv .stagebar{bottom:max(80px,calc(env(safe-area-inset-bottom) + 6
   100%{transform:translate3d(14px,0,calc(var(--liftz,42px) * 1.4)) rotate(calc(var(--r,0deg) + var(--sway,12deg) * 1.35)) rotateY(-20deg)}
 }
 @media (prefers-reduced-motion:reduce){.cube,.wall.turning .pin{animation:none!important}.wall,.face-shade,.wall-btn-emboss,.g-btn-emboss{transition:none}}
-.wallbtn{position:absolute;left:16px;top:16px;z-index:4}
-body.m-recv .wallbtn{display:none}
+.wallbtn{position:absolute;left:16px;top:16px;z-index:4;gap:6px;padding:0 18px 0 13px;background:linear-gradient(180deg,#8d6440 0%,#6c482a 100%);color:#f8efe0;border:1px solid #4c311b;box-shadow:0 6px 18px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,236,204,.32);backdrop-filter:none;-webkit-backdrop-filter:none;transition:transform .14s ease,filter .14s ease,box-shadow .14s ease}
+.wallbtn:hover:not(:disabled){background:linear-gradient(180deg,#9b704a 0%,#775132 100%);filter:brightness(1.04);box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,238,210,.38)}
+.wallbtn:active:not(:disabled){transform:translateY(1px);box-shadow:0 3px 10px rgba(0,0,0,.38),inset 0 2px 4px rgba(32,18,8,.35)}
+.wallbtn svg{flex:none;width:18px;height:18px;display:block}
 </style></head><body>
 <template id="tpl">
 <div class="layout">
   <div id="stage">
     <canvas id="gl" aria-label="A 3D holiday card"></canvas>
-    <button class="btn wallbtn" id="wall-open" type="button">Card wall</button>
+    <button class="btn wallbtn" id="wall-open" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg><span>Go to Card Wall</span></button>
     <div class="taphint" id="taphint" aria-hidden="true">Tap the note, or anything in the card</div>
     <div id="flat" hidden=""></div>
     <div id="loading">Setting the scene…</div>
@@ -2687,8 +2689,8 @@ async function readHash() {
 }
 function route() {
   if (friendPreview) return showRecv(friendPreview);
-  if (hashCardId && found && !owner) return showRecv(found);
-  if (hashCardId && !found && !owner) return showGone();
+  if (hashCardId && found) return showRecv(found);
+  if (hashCardId && !found) return showGone();
   if (owner) return showMaker();
   if (found) return showRecv(found);
   if (hashKey) return showGone();
@@ -2707,6 +2709,7 @@ function showTour() {
   tplButtons($('tour-tpls'), tourTpl, id => { if (id !== tourTpl) { tourTpl = id; showTour(); } }); prewarm();
   const copy = STATE.cards.length > 0; // someone's own copy: send visitors to the original instead of duplicating this one
   $('t-make').hidden = copy; $('t-orig').hidden = !copy; $('t-orig').href = TEMPLATE_URL + '#' + tourTpl;
+  setOpen(true, .9);
   cycleStage();
 }
 
@@ -2718,7 +2721,7 @@ function showRecv(c) {
   $('r-mine').href = $('r-back').href = TEMPLATE_URL + '#' + tplOf(c);
   $('r-back').textContent = c.from ? 'Send one back to ' + c.from : 'Make your own card'; $('r-back').hidden = true;
   const sync = () => { const o = openP > .5; document.body.classList.toggle('opened', o); $('r-open').hidden = o; $('r-close').hidden = !o; if (o) { clearTimeout(backTimer); backTimer = setTimeout(showBack, 10000); } };
-  onSettled = sync; setOpen(false, .8); sync();
+  onSettled = sync; setOpen(true, 1.0); sync();
 }
 function showBack() {
   if (!document.body.classList.contains('m-recv') || friendPreview || openP < .5 || !$('bar-recv').offsetParent) return;
@@ -3545,13 +3548,13 @@ $('wall-open').onclick = () => {
     const keys = store && store.data.keys;
     if (keys && !foreign) { const live = new Set(STATE.cards.map(e => e.id)), kept = Object.fromEntries(Object.entries(keys).filter(([k]) => live.has(k))); if (Object.keys(kept).length < Object.keys(keys).length) store.save({ ...store.data, keys: kept }).catch(() => {}); }
     if (mine.length) tab = 'cards';
-    if (found) friendPreview = found;
+    if (found && !hashCardId) friendPreview = found;
   }
   try {
     const s = sessionStorage.getItem('hc-saved'); if (s) { sessionStorage.removeItem('hc-saved'); tab = 'cards'; selId = s; setTimeout(() => toast('Card saved'), 300); }
     if (sessionStorage.getItem('hc-deleted')) { sessionStorage.removeItem('hc-deleted'); selId = selId || 'none'; setTimeout(() => toast('Card removed'), 300); }
   } catch {}
-  addEventListener('hashchange', async () => { await readHash(); friendPreview = owner && found ? found : null; closeWall(); route(); });
+  addEventListener('hashchange', async () => { await readHash(); friendPreview = !hashCardId && owner && found ? found : null; closeWall(); route(); });
   $('loading').classList.add('gone'); setTimeout(() => { $('loading').hidden = true; }, 800);
   route();
   if (!location.hash && !STATE.card && !selId) openWall();
