@@ -93,6 +93,31 @@
       },
       "required": ["ownerId", "tpl", "to", "msg", "from", "hasPhoto", "createdAt", "updatedAt"]
     },
+    "CardPhoto": {
+      "title": "CardPhoto",
+      "description": "Compressed Polaroid photo data URL stored separately from card metadata so list queries remain lightweight.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the card creator.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dataUrl": {
+          "type": "string",
+          "description": "Compressed JPEG, PNG, or WebP base64 data URL (<= 500 KB).",
+          "minLength": 32,
+          "maxLength": 500000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp updated on every write."
+        }
+      },
+      "required": ["ownerId", "dataUrl", "updatedAt"]
+    },
     "PaymentRequest": {
       "title": "PaymentRequest",
       "description": "Pending manual payment claim (GCash or Bank Transfer) submitted by a user under /users/{userId}/paymentRequests/{reqId}.",
@@ -119,6 +144,10 @@
       "schema": { "$ref": "#/entities/HolidayCard" },
       "description": "Owner-only subcollection of holiday cards created by the authenticated user."
     },
+    "/users/{userId}/cardPhotos/{cardId}": {
+      "schema": { "$ref": "#/entities/CardPhoto" },
+      "description": "Owner-only compressed photo backup for each holiday card."
+    },
     "/users/{userId}/paymentRequests/{reqId}": {
       "schema": { "$ref": "#/entities/PaymentRequest" },
       "description": "Owner-only subcollection of pending manual GCash or bank transfer claims."
@@ -126,6 +155,10 @@
     "/wallCards/{cardId}": {
       "schema": { "$ref": "#/entities/HolidayCard" },
       "description": "Public non-PII holiday wall gallery projection containing cards created by all users."
+    },
+    "/wallCardPhotos/{cardId}": {
+      "schema": { "$ref": "#/entities/CardPhoto" },
+      "description": "Public-get (no list) compressed photo projection for public shared cards."
     }
   }
 }

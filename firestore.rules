@@ -67,6 +67,16 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function isValidCardPhoto(data, userId) {
+      return data.keys().hasAll(['ownerId', 'dataUrl', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'dataUrl', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.dataUrl is string && data.dataUrl.size() >= 32 && data.dataUrl.size() <= 500000
+        && data.dataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        && data.updatedAt is timestamp;
+    }
+
     // Owner-only user profile (isolates Google email PII)
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
@@ -108,6 +118,32 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly(['tpl', 'to', 'msg', 'from', 'hasPhoto', 'isPublic', 'updatedAt']);
+        allow delete: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+
+      // Owner-only compressed card photo backup
+      match /cardPhotos/{cardId} {
+        allow get: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+        allow list: if false;
+        allow create: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && isValidCardPhoto(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId)
+          && isValidId(cardId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid
+          && isValidCardPhoto(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time;
         allow delete: if isValidId(userId)
           && isValidId(cardId)
           && isOwner(userId)
@@ -158,6 +194,25 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly(['tpl', 'to', 'msg', 'from', 'hasPhoto', 'isPublic', 'updatedAt']);
+      allow delete: if isValidId(cardId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // Public-get (no list) compressed photo projection for public shared cards.
+    match /wallCardPhotos/{cardId} {
+      allow get: if isValidId(cardId);
+      allow list: if false;
+      allow create: if isValidId(cardId)
+        && isVerified()
+        && isValidCardPhoto(incoming(), request.auth.uid)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(cardId)
+        && isVerified()
+        && existing().ownerId == request.auth.uid
+        && isValidCardPhoto(incoming(), request.auth.uid)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time;
       allow delete: if isValidId(cardId)
         && isVerified()
         && existing().ownerId == request.auth.uid;

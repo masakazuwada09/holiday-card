@@ -281,12 +281,32 @@ body.no-db.m-recv .stagebar{bottom:max(80px,calc(env(safe-area-inset-bottom) + 6
 .wallbtn:hover:not(:disabled){background:linear-gradient(180deg,#9b704a 0%,#775132 100%);filter:brightness(1.04);box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,238,210,.38)}
 .wallbtn:active:not(:disabled){transform:translateY(1px);box-shadow:0 3px 10px rgba(0,0,0,.38),inset 0 2px 4px rgba(32,18,8,.35)}
 .wallbtn svg{flex:none;width:18px;height:18px;display:block}
+.card-hint{position:absolute;right:clamp(14px,3.2vw,42px);top:52%;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:168px;padding:6px 4px;color:#f6e6c4;font:600 clamp(22px,2.2vw,29px)/1.05 Caveat,cursive;letter-spacing:.01em;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.78),0 1px 2px rgba(0,0,0,.92);transform:translateY(-50%) rotate(-4deg);opacity:1;transition:opacity .35s ease,color .18s ease,transform .2s ease;animation:hintFloat 3s ease-in-out infinite;cursor:pointer}
+.card-hint:hover{color:#fff3d6}
+.card-hint:focus-visible{outline:2px solid var(--gold);outline-offset:6px;border-radius:10px}
+.card-hint.is-hide{opacity:0;pointer-events:none;animation:none}
+.card-hint span{display:block;text-wrap:balance}
+.card-hint svg{width:clamp(74px,8vw,108px);height:auto;overflow:visible;filter:drop-shadow(0 2px 6px rgba(0,0,0,.72));margin-top:-2px;transform:translateX(-12px)}
+@keyframes hintFloat{
+  0%,100%{transform:translateY(-50%) translateX(0) rotate(-4deg)}
+  50%{transform:translateY(calc(-50% - 7px)) translateX(-5px) rotate(-2.5deg)}
+}
+@media (max-width:720px){
+  .card-hint{right:12px;top:auto;bottom:max(20px,env(safe-area-inset-bottom));max-width:132px;font-size:21px;transform:rotate(-3deg)}
+  .card-hint svg{width:64px;transform:translateX(-6px)}
+  @keyframes hintFloat{
+    0%,100%{transform:translateY(0) translateX(0) rotate(-3deg)}
+    50%{transform:translateY(-5px) translateX(-4px) rotate(-1.5deg)}
+  }
+}
+@media (prefers-reduced-motion:reduce){.card-hint{animation:none}}
 </style></head><body>
 <template id="tpl">
 <div class="layout">
   <div id="stage">
     <canvas id="gl" aria-label="A 3D holiday card"></canvas>
     <button class="btn wallbtn" id="wall-open" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg><span>Go to Card Wall</span></button>
+    <button class="card-hint is-hide" id="card-hint" type="button" aria-label="Close the card here"><span id="card-hint-text">Close The Card Here</span><svg viewBox="0 0 116 58" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M108 10 C 90 20, 62 31, 14 34"></path><path d="M29 21 C 22 28, 15 32, 10 34 C 16 37, 23 42, 30 49"></path></svg></button>
     <div class="taphint" id="taphint" aria-hidden="true">Tap the note, or anything in the card</div>
     <div id="flat" hidden=""></div>
     <div id="loading">Setting the scene…</div>
@@ -2268,7 +2288,25 @@ function step(now, dt, t) {
   const az = yaw * (1 - ne) + (reduce ? 0 : ptr.x * .1 + Math.sin(t * .23) * .015);
   camera.position.set(tmpV.x + Math.sin(az) * Math.cos(el) * dist, tmpV.y + Math.sin(el) * dist, tmpV.z + Math.cos(az) * Math.cos(el) * dist); camera.lookAt(tmpV);
   if (dofFx) dofFx.target.copy(tmpV).add(tmpW.set(0, -.1 * (1 - ne), .22 * (1 - ne)));
+  syncCardHint();
   if (!step.skipRender) composer ? composer.render(dt) : renderer.render(scene, camera);
+}
+let lastHintState = '';
+function syncCardHint() {
+  const el = $('card-hint'), tx = $('card-hint-text');
+  if (!el || !tx) return;
+  const ready = $('loading').classList.contains('gone') && !$('stage').hidden && !noteGoal && (!renderer || !!cur);
+  const state = !ready ? 'hide' : ((renderer && cur ? openP > .5 : flatOpen) ? 'open' : 'closed');
+  if (state === lastHintState) return;
+  lastHintState = state;
+  el.classList.toggle('is-hide', state === 'hide');
+  if (state === 'open') {
+    tx.textContent = 'Close The Card Here';
+    el.setAttribute('aria-label', 'Close the card');
+  } else if (state === 'closed') {
+    tx.textContent = 'Click to view';
+    el.setAttribute('aria-label', 'Click to view the card');
+  }
 }
 let onSettled = () => {};
 if (location.hostname === 'localhost') window.__hc = { get scenes() { return [...SCENES.keys()]; }, get openP() { return openP; }, get tween() { return tween; }, get poses() { return poses; }, get frames() { return frames; }, get composer() { return !!composer; }, get cur() { return cur; }, get pops() { return pops.map(q => q.o.name || q.o.type); }, reduce, build: () => buildDoc(STATE), set: v => { openP = v; tween = null; }, run: (sec, t0 = performance.now()) => { step.skipRender = true; let n = Math.round(sec * 30), now = t0, t = clock.elapsedTime; for (let i = 0; i < n; i++) { now += 1000 / 30; t += 1 / 30; step(now, 1 / 30, t); } step.skipRender = false; clock.elapsedTime = t; return openP; } };
@@ -2327,7 +2365,11 @@ function renderFlat() {
   const im = document.createElement('img'); im.src = (flatOpen ? floorP.c : coverP.c).toDataURL('image/jpeg', .85); im.alt = ''; if (!flatOpen) im.style.transform = 'rotate(180deg)'; d.append(im);
   f.append(d);
 }
-function setOpen(v, dur) { if (!v) noteView(false); if (renderer && cur) animateTo(v ? 1 : 0, dur); else { flatOpen = v; if (floorP) renderFlat(); onSettled(); } }
+function setOpen(v, dur) { if (!v) noteView(false); if (renderer && cur) animateTo(v ? 1 : 0, dur); else { flatOpen = v; if (floorP) renderFlat(); onSettled(); } syncCardHint(); }
+$('card-hint').onclick = () => {
+  const isOpen = renderer && cur ? openP > .5 : flatOpen;
+  setOpen(!isOpen, isOpen ? 1.4 : 1.2);
+};
 
 /* ---------- views ---------- */
 let owner = false, art = null, draft = null, friendPreview = null, tourTimer = null;
@@ -2592,30 +2634,103 @@ async function loadWallCards() {
   return wallLoadPromise;
 }
 
+async function compressPhotoForCloud(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/')) return null;
+  if (dataUrl.length <= 420000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dataUrl)) return dataUrl;
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const tries = [[760, 0.74], [640, 0.66], [520, 0.58], [420, 0.5]];
+      for (const [maxSide, q] of tries) {
+        const k = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+        const c = cv(Math.max(1, Math.round(img.width * k)), Math.max(1, Math.round(img.height * k)));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const out = c.toDataURL('image/jpeg', q);
+        if (out.length <= 450000) return resolve(out);
+      }
+      resolve(null);
+    };
+    img.onerror = () => resolve(null);
+    img.src = dataUrl;
+  });
+}
+async function syncCardPhotoDocs(uidVal, cardId, dataUrl, isPublic) {
+  if (!fbDb || !uidVal || !cardId) return null;
+  const userPhotoRef = doc(fbDb, 'users', uidVal, 'cardPhotos', cardId);
+  const wallPhotoRef = doc(fbDb, 'wallCardPhotos', cardId);
+  if (!dataUrl) {
+    try { await deleteDoc(userPhotoRef); } catch {}
+    try { await deleteDoc(wallPhotoRef); } catch {}
+    return null;
+  }
+  const cloudUrl = await compressPhotoForCloud(dataUrl);
+  if (!cloudUrl) return null;
+  const payload = { ownerId: uidVal, dataUrl: cloudUrl, updatedAt: serverTimestamp() };
+  await setDoc(userPhotoRef, payload);
+  if (isPublic) await setDoc(wallPhotoRef, payload);
+  else { try { await deleteDoc(wallPhotoRef); } catch {} }
+  return cloudUrl;
+}
+async function fetchPublicCardPhoto(cardId) {
+  if (!fbDb || !cardId) return null;
+  try {
+    const snap = await getDoc(doc(fbDb, 'wallCardPhotos', cardId));
+    if (snap.exists()) {
+      const u = (snap.data() || {}).dataUrl;
+      if (typeof u === 'string' && u.startsWith('data:image/')) return u;
+    }
+  } catch (e) { console.error('Shared photo load error:', e); }
+  return null;
+}
+async function fetchOwnerCardPhoto(uidVal, cardId) {
+  if (!fbDb || !uidVal || !cardId) return null;
+  try {
+    const snap = await getDoc(doc(fbDb, 'users', uidVal, 'cardPhotos', cardId));
+    if (snap.exists()) {
+      const u = (snap.data() || {}).dataUrl;
+      if (typeof u === 'string' && u.startsWith('data:image/')) return u;
+    }
+  } catch (e) { console.error('Owner photo load error:', e); }
+  return null;
+}
 async function syncExistingCardsToWall(user) {
   if (!fbDb || !user || !mine.length) return;
   let syncedAny = false;
   for (const m of mine) {
     if (!m.card || !m.card.msg) continue;
-    if (m.card.isPublic === false) continue;
-    const wRef = doc(fbDb, 'wallCards', m.id);
-    try {
-      const wSnap = await getDoc(wRef);
-      if (!wSnap.exists()) {
-        await setDoc(wRef, {
-          ownerId: user.uid,
-          tpl: TEMPLATES.some(t => t.id === m.card.tpl) ? m.card.tpl : 'christmas',
-          to: (m.card.to || '').slice(0, 40),
-          msg: m.card.msg.slice(0, 500),
-          from: (m.card.from || '').slice(0, 40),
-          hasPhoto: Boolean(m.card.hasPhoto || m.card.photo),
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
-        });
-        syncedAny = true;
+    const isPub = m.card.isPublic !== false;
+    if (isPub) {
+      const wRef = doc(fbDb, 'wallCards', m.id);
+      try {
+        const wSnap = await getDoc(wRef);
+        if (!wSnap.exists()) {
+          await setDoc(wRef, {
+            ownerId: user.uid,
+            tpl: TEMPLATES.some(t => t.id === m.card.tpl) ? m.card.tpl : 'christmas',
+            to: (m.card.to || '').slice(0, 40),
+            msg: m.card.msg.slice(0, 500),
+            from: (m.card.from || '').slice(0, 40),
+            hasPhoto: Boolean(m.card.hasPhoto || m.card.photo),
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          syncedAny = true;
+        }
+      } catch (e) {
+        console.error('Could not backfill wall card', m.id, e);
       }
-    } catch (e) {
-      console.error('Could not backfill wall card', m.id, e);
+    }
+    // Backfill any local photo into Firestore so shared links show it to everyone
+    if (m.card.photo && m.card.photo.startsWith('data:image/')) {
+      try {
+        const pRef = isPub ? doc(fbDb, 'wallCardPhotos', m.id) : doc(fbDb, 'users', user.uid, 'cardPhotos', m.id);
+        const pSnap = await getDoc(pRef);
+        if (!pSnap.exists()) {
+          await syncCardPhotoDocs(user.uid, m.id, m.card.photo, isPub);
+        }
+      } catch (e) {
+        console.error('Could not backfill card photo', m.id, e);
+      }
     }
   }
   if (syncedAny) {
@@ -2653,6 +2768,12 @@ async function loadFbCards(user) {
       });
     });
     rows.sort((a, b) => (b.card.at || 0) - (a.card.at || 0));
+    await Promise.all(rows.map(async r => {
+      if (r.card.hasPhoto && !r.card.photo) {
+        const remote = await fetchOwnerCardPhoto(user.uid, r.id);
+        if (remote) { r.card.photo = remote; saveLocalPhoto(user.uid, r.id, remote); }
+      }
+    }));
     mine = rows;
     syncExistingCardsToWall(user);
   } catch (error) {
@@ -2701,12 +2822,13 @@ async function readHash() {
         const snap = await getDoc(doc(fbDb, 'wallCards', hashCardId));
         if (snap.exists()) {
           const data = snap.data() || {};
+          const photoUrl = data.hasPhoto ? await fetchPublicCardPhoto(hashCardId) : null;
           found = {
             tpl: TEMPLATES.some(t => t.id === data.tpl) ? data.tpl : 'christmas',
             to: typeof data.to === 'string' ? data.to : '',
             msg: typeof data.msg === 'string' ? data.msg : '',
             from: typeof data.from === 'string' ? data.from : '',
-            photo: null,
+            photo: photoUrl,
             hasPhoto: Boolean(data.hasPhoto),
           };
         }
@@ -2896,8 +3018,13 @@ async function toggleCardPublic(m, sw, statusEl, li) {
       } else {
         await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       }
+      if (hasPhoto) {
+        const photoData = m.card.photo || await fetchOwnerCardPhoto(fbUser.uid, m.id);
+        if (photoData) await syncCardPhotoDocs(fbUser.uid, m.id, photoData, true);
+      }
     } else {
       try { await deleteDoc(wallRef); } catch (e) { console.error('Wall card delete skipped:', e); }
+      try { await deleteDoc(doc(fbDb, 'wallCardPhotos', m.id)); } catch (e) { console.error('Wall photo delete skipped:', e); }
     }
     m.card.isPublic = next;
     sw.setAttribute('aria-checked', String(next));
@@ -3194,12 +3321,13 @@ $('save').onclick = async () => {
       await syncUserProfile(fbUser);
       const ref = doc(fbDb, 'users', fbUser.uid, 'cards', id);
       const wallRef = doc(fbDb, 'wallCards', id);
+      let savedIsPublic = true;
       if (editId) {
         const existingRow = mine.find(m => m.id === editId);
-        const isPublic = existingRow && existingRow.card ? existingRow.card.isPublic !== false : true;
-        await updateDoc(ref, { tpl, to, msg, from, hasPhoto, isPublic, updatedAt: serverTimestamp() });
+        savedIsPublic = existingRow && existingRow.card ? existingRow.card.isPublic !== false : true;
+        await updateDoc(ref, { tpl, to, msg, from, hasPhoto, isPublic: savedIsPublic, updatedAt: serverTimestamp() });
         const wSnap = await getDoc(wallRef);
-        if (isPublic) {
+        if (savedIsPublic) {
           if (wSnap.exists()) {
             await updateDoc(wallRef, { tpl, to, msg, from, hasPhoto, updatedAt: serverTimestamp() });
           } else {
@@ -3213,7 +3341,8 @@ $('save').onclick = async () => {
         await setDoc(ref, payload);
         await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       }
-      saveLocalPhoto(fbUser.uid, id, draft.photo || null);
+      const syncedPhoto = await syncCardPhotoDocs(fbUser.uid, id, draft.photo || null, savedIsPublic);
+      saveLocalPhoto(fbUser.uid, id, syncedPhoto || draft.photo || null);
       draft = null; editId = null;
       try { sessionStorage.removeItem('hc-draft'); } catch {}
       await loadFbCards(fbUser);
@@ -3251,6 +3380,8 @@ async function removeCard(id, btn) {
     try {
       await deleteDoc(doc(fbDb, 'users', fbUser.uid, 'cards', id));
       try { await deleteDoc(doc(fbDb, 'wallCards', id)); } catch (e) { console.error('Wall card delete skipped:', e); }
+      try { await deleteDoc(doc(fbDb, 'users', fbUser.uid, 'cardPhotos', id)); } catch (e) { console.error('Owner photo delete skipped:', e); }
+      try { await deleteDoc(doc(fbDb, 'wallCardPhotos', id)); } catch (e) { console.error('Wall photo delete skipped:', e); }
       saveLocalPhoto(fbUser.uid, id, null);
       await loadFbCards(fbUser);
       try { await loadWallCards(); } catch (e) { console.error(e); }
@@ -3521,8 +3652,8 @@ function openWall() {
   const w = $('wall'), b = $('board');
   const isLoggedIn = Boolean(fbUser || (owner && (DEV === 'owner' || (window.claude && window.claude.use))));
   const items = fbReady
-    ? wallCards.filter(m => m.card).map(m => ({ c: m.card }))
-    : (owner ? mine.filter(m => m.card).map(m => ({ c: m.card })) : []);
+    ? wallCards.filter(m => m.card).map(m => ({ id: m.id, c: m.card }))
+    : (owner ? mine.filter(m => m.card).map(m => ({ id: m.id, c: m.card })) : []);
   if (fbReady && !wallLoaded && !wallLoadPromise) {
     loadWallCards().then(() => {
       if (!$('wall').hidden && cubePos === 'front' && !wallBusy) openWall();
@@ -3564,9 +3695,13 @@ function openWall() {
     el.style.setProperty('--sway', ((col % 2 ? 1 : -1) * (10 + r() * 9)).toFixed(1) + 'deg');
     el.style.setProperty('--liftz', (30 + col * 10 + r() * 16).toFixed(1) + 'px');
     el.style.setProperty('--delay', (col * 36 + row * 22) + 'ms');
-    el.openIt = () => {
+    el.openIt = async () => {
       if (wallBusy || cubePos !== 'front') return;
       closeWall();
+      if (c.hasPhoto && !c.photo && it.id) {
+        const remote = await fetchPublicCardPhoto(it.id);
+        if (remote) c.photo = remote;
+      }
       friendPreview = c;
       route();
     };
@@ -3669,6 +3804,7 @@ $('wall-open').onclick = () => {
   addEventListener('hashchange', async () => { await readHash(); friendPreview = !hashCardId && owner && found ? found : null; closeWall(); route(); });
   $('loading').classList.add('gone'); setTimeout(() => { $('loading').hidden = true; }, 800);
   route();
+  syncCardHint();
   if (!location.hash && !STATE.card && !selId) openWall();
 })();
 </script>
