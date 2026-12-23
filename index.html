@@ -32,6 +32,7 @@ p{margin:0 0 12px}
 .side{display:flex;flex-direction:column;overflow:auto;background:var(--panel);border-left:1px solid var(--line);padding:30px 28px 44px}
 body.m-recv .layout{grid-template-columns:minmax(0,1fr)}
 body.m-recv .side{display:none}
+body.is-shared .side,body.is-shared #bar-recv,body.is-shared #pbar{display:none!important}
 .side>section{flex:none}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:99px;border:1px solid var(--line);background:rgba(17,39,29,.78);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-weight:600;white-space:nowrap}
 .btn:hover:not(:disabled){background:var(--panel2)}
@@ -2332,13 +2333,16 @@ function tplButtons(el, active, onPick) {
   }
 }
 function mode(m) {
-  document.body.className = 'm-' + m;
+  const sharedView = m === 'recv' && Boolean(hashCardId);
+  document.body.className = 'm-' + m + (sharedView ? ' is-shared' : '');
+  $('side').hidden = m === 'recv';
   for (const id of ['tour', 'maker']) $(id).hidden = id !== m;
-  $('rhead').hidden = $('bar-recv').hidden = m !== 'recv';
-  $('r-mine').hidden = m !== 'recv' || !TEMPLATE_URL || friendPreview;
+  $('rhead').hidden = m !== 'recv';
+  $('bar-recv').hidden = m !== 'recv' || sharedView;
+  $('r-mine').hidden = m !== 'recv' || !TEMPLATE_URL || friendPreview || sharedView;
   $('bar-prev').hidden = m !== 'maker'; $('r-back').hidden = true;
   $('sample').hidden = m !== 'tour';
-  $('pbar').hidden = !(m === 'recv' && friendPreview);
+  $('pbar').hidden = !(m === 'recv' && friendPreview && !sharedView);
   clearTimeout(tourTimer); onSettled = () => {};
   headerSpace = m === 'recv' ? 96 : 0;
   requestAnimationFrame(resize);
@@ -2660,7 +2664,7 @@ const shortDate = t => t ? new Date(t).toLocaleDateString(undefined, { month: 's
 let hashKey = '', hashCardId = '', found = null, tourTpl = SAMPLE.tpl;
 async function readHash() {
   let h = ''; try { h = decodeURIComponent((location.hash || '').slice(1)); } catch {}
-  const cardMatch = /^card\/([a-zA-Z0-9_\-]{1,128})$/.exec(h);
+  const cardMatch = /^card\/([a-zA-Z0-9_\-]{1,128})(?:[/?].*)?$/.exec(h);
   hashCardId = cardMatch ? cardMatch[1] : '';
   hashKey = !hashCardId && KEY_RE.test(h) ? h : '';
   found = null;
@@ -2720,17 +2724,20 @@ function showRecv(c) {
   $('r-from').textContent = c.from ? 'from ' + c.from : '';
   $('r-mine').href = $('r-back').href = TEMPLATE_URL + '#' + tplOf(c);
   $('r-back').textContent = c.from ? 'Send one back to ' + c.from : 'Make your own card'; $('r-back').hidden = true;
-  const sync = () => { const o = openP > .5; document.body.classList.toggle('opened', o); $('r-open').hidden = o; $('r-close').hidden = !o; if (o) { clearTimeout(backTimer); backTimer = setTimeout(showBack, 10000); } };
+  const sync = () => { const o = openP > .5; document.body.classList.toggle('opened', o); $('r-open').hidden = o; $('r-close').hidden = !o; if (o && !hashCardId) { clearTimeout(backTimer); backTimer = setTimeout(showBack, 10000); } };
+  if (hashCardId) { $('bar-recv').hidden = true; $('r-mine').hidden = true; $('r-back').hidden = true; }
   onSettled = sync; setOpen(true, 1.0); sync();
 }
 function showBack() {
-  if (!document.body.classList.contains('m-recv') || friendPreview || openP < .5 || !$('bar-recv').offsetParent) return;
+  if (!document.body.classList.contains('m-recv') || friendPreview || hashCardId || openP < .5 || !$('bar-recv').offsetParent) return;
   $('r-back').hidden = false; $('r-mine').hidden = true;
 }
 function showGone() {
   mode('recv'); showCard(sampleFor(tourTpl)); setOpen(false, .8);
   $('r-title').textContent = 'This card isn’t here anymore'; $('r-from').textContent = 'Ask the person who sent it for a new link.';
-  $('r-open').hidden = $('r-close').hidden = $('r-back').hidden = true; $('r-mine').href = TEMPLATE_URL;
+  $('r-open').hidden = $('r-close').hidden = $('r-back').hidden = true;
+  if (hashCardId) { $('bar-recv').hidden = true; $('r-mine').hidden = true; }
+  else $('r-mine').href = TEMPLATE_URL;
 }
 
 /* ---------- the owner's copy: Make a card / Your cards ---------- */
@@ -3230,7 +3237,7 @@ function zoomAt(nextScale, sx, sy) {
   wallScale = ns;
   panTo(sx - bx * wallScale, sy - by * wallScale);
 }
-async function goToMaker(btn) {
+async function goToMaker(btn, preferTab) {
   if (wallBusy) return;
   wallBusy = true;
   if (btn) btn.classList.add('is-pressed');
@@ -3266,7 +3273,11 @@ async function goToMaker(btn) {
   }
   if (!owner && !useFirebase) owner = true;
   if (fbUser) owner = true;
-  tab = mine.length ? 'cards' : 'make';
+  if (hashCardId || hashKey) {
+    hashCardId = ''; hashKey = ''; found = null; friendPreview = null;
+    try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  }
+  tab = preferTab || (mine.length ? 'cards' : 'make');
   mkStep = draft ? 'edit' : 'pick';
   if (owner) showMaker();
   if (reduce) { closeWall(); return; }
@@ -3403,14 +3414,21 @@ function buildWallTitle() {
     tx.append(tp); svg.append(tx);
   }
   const er = document.createElement('div'); er.className = 'wall-rule'; er.setAttribute('aria-hidden', 'true');
-  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wall-make'; btn.className = 'wall-btn-emboss';
-  btn.textContent = 'Make a card';
-  btn.onclick = () => goToMaker(btn);
-  emb.append(svg, er, btn);
+  emb.append(svg, er);
+  const isLoggedIn = Boolean(fbUser || (owner && (DEV === 'owner' || (window.claude && window.claude.use))));
+  if (isLoggedIn) {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'wall-make'; btn.className = 'wall-btn-emboss';
+    btn.textContent = 'My Cards';
+    btn.onclick = () => goToMaker(btn, 'cards');
+    emb.append(btn);
+  } else {
+    emb.style.height = '240px';
+  }
   return emb;
 }
 function openWall() {
   const w = $('wall'), b = $('board');
+  const isLoggedIn = Boolean(fbUser || (owner && (DEV === 'owner' || (window.claude && window.claude.use))));
   const items = fbReady
     ? wallCards.filter(m => m.card).map(m => ({ c: m.card }))
     : (owner ? mine.filter(m => m.card).map(m => ({ c: m.card })) : []);
@@ -3424,7 +3442,7 @@ function openWall() {
   w.hidden = false; b.textContent = ''; topZ = 1;
   setCubePos('front');
   fitWall();
-  const clusterTop = Math.round(WALL_H / 2 - (items.length === 0 ? 220 : items.length < 3 ? 450 : 590));
+  const clusterTop = Math.round(WALL_H / 2 - (items.length === 0 ? 180 : items.length < 3 ? 420 : 560));
   const emb = buildWallTitle();
   emb.style.top = clusterTop + 'px';
   b.append(emb);
@@ -3433,13 +3451,14 @@ function openWall() {
     empty.className = 'wall-empty';
     empty.textContent = fbReady && !wallLoaded
       ? 'Loading cards…'
-      : 'No cards on the wall yet. Create the first one.';
-    empty.style.top = (clusterTop + 370) + 'px';
+      : (isLoggedIn ? 'No cards on the wall yet. Create the first one.' : 'No cards on the wall yet.');
+    empty.style.top = (clusterTop + (isLoggedIn ? 370 : 285)) + 'px';
     b.append(empty);
-    panTo(w.clientWidth / 2 - (WALL_W / 2) * wallScale, w.clientHeight / 2 - (clusterTop + 215) * wallScale);
+    panTo(w.clientWidth / 2 - (WALL_W / 2) * wallScale, w.clientHeight / 2 - (clusterTop + (isLoggedIn ? 215 : 185)) * wallScale);
     return;
   }
   const cols = Math.ceil(items.length / 2), r = rng(8);
+  const pinBase = isLoggedIn ? 390 : 300;
   items.forEach((it, i) => {
     const c = it.c, el = document.createElement('button'), t = TEMPLATES.find(t => t.id === tplOf(c));
     el.type = 'button'; el.className = 'pin' + (i % 3 === 1 ? ' tack' : '');
@@ -3449,7 +3468,7 @@ function openWall() {
     const col = Math.floor(i / 2), row = i % 2;
     const rot = r() * 12 - 6;
     el.style.left = (WALL_W / 2 + (col - cols / 2) * 310 + row * 90 - 20 + r() * 40) + 'px';
-    el.style.top = (clusterTop + (items.length < 3 ? 390 : 375 + row * 385)) + r() * 45 + 'px';
+    el.style.top = (clusterTop + (items.length < 3 ? pinBase : pinBase - 15 + row * 385)) + r() * 45 + 'px';
     el.style.setProperty('--r', rot.toFixed(2) + 'deg');
     el.style.setProperty('--sway', ((col % 2 ? 1 : -1) * (10 + r() * 9)).toFixed(1) + 'deg');
     el.style.setProperty('--liftz', (30 + col * 10 + r() * 16).toFixed(1) + 'px');
@@ -3521,6 +3540,11 @@ $('wall-open').onclick = () => {
 
 /* ---------- boot ---------- */
 (async () => {
+  try {
+    const initH = decodeURIComponent((location.hash || '').slice(1));
+    const initCardM = /^card\/([a-zA-Z0-9_\-]{1,128})(?:[/?].*)?$/.exec(initH);
+    if (initCardM) { hashCardId = initCardM[1]; mode('recv'); }
+  } catch {}
   const libs = renderer ? Promise.all([import('postprocessing'), import('n8ao').catch(() => null)]).catch(() => [null, null]) : Promise.resolve([null, null]);
   try { await Promise.race([Promise.all(['158px "Pinyon Script"', '600 60px Caveat', '600 30px Fraunces', '100px "Abril Fatface"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 3500))]); } catch {}
   if (renderer) {
