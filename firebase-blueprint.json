@@ -76,6 +76,10 @@
           "type": "boolean",
           "description": "Whether a local photo was attached to the card preview."
         },
+        "isPublic": {
+          "type": "boolean",
+          "description": "Whether anyone with the link can view this card without signing in (defaults to true)."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time",

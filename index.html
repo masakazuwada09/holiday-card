@@ -104,6 +104,15 @@ summary{cursor:pointer;color:var(--mut)}
 .crd-sub{grid-column:1/-1;display:flex;gap:18px;padding-left:56px;font-size:14px}
 .crd-sub .lnk{font-weight:500;color:var(--mut)}
 .crd-sub .lnk.danger{color:#f2a08a}
+.crd-share{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:2px;padding:9px 10px 4px;border-top:1px solid var(--line)}
+.crd-share-meta{min-width:0}
+.crd-share-meta strong{display:block;font-size:13px;font-weight:600;color:var(--snow);line-height:1.25}
+.crd-share-meta small{display:block;font-size:12px;color:var(--mut);line-height:1.3;margin-top:2px}
+.sw-toggle{flex:none;position:relative;width:44px;height:24px;border-radius:99px;border:1px solid var(--line);background:#0d2018;transition:background .18s ease,border-color .18s ease}
+.sw-toggle::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:18px;border-radius:50%;background:var(--mut);transition:transform .18s ease,background .18s ease}
+.sw-toggle[aria-checked="true"]{background:rgba(217,178,94,.26);border-color:var(--gold)}
+.sw-toggle[aria-checked="true"]::after{transform:translateX(20px);background:var(--gold2)}
+.sw-toggle:disabled{opacity:.5;cursor:wait}
 .crd .linkbox{grid-column:1/-1;margin-top:0}
 .btn.sm{min-height:36px;padding:0 14px;font-size:14px}
 .linkbox{display:block;width:100%;margin-top:8px;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:#0d2018;font-size:14px}
@@ -485,7 +494,7 @@ const SAMPLE_MSG = {
   holidays: 'Happy holidays! Wishing you warm drinks, slow mornings and a little snow on the windows. So glad we got to spend this year together.',
   newyear: 'Happy New Year! Here’s to more late dinners, long walks and big plans in ' + (new Date().getMonth() >= 6 ? new Date().getFullYear() + 1 : new Date().getFullYear()) + '. Thank you for making this year so good.',
 };
-const sampleFor = tpl => ({ tpl, to: 'Ana', from: 'Sam', photo: 'sample', msg: SAMPLE_MSG[tpl] });
+const sampleFor = tpl => ({ tpl, to: '', from: 'Sam', photo: 'sample', msg: SAMPLE_MSG[tpl] });
 const SAMPLE = sampleFor(new URLSearchParams(location.search).get('tpl') || 'christmas');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const DEV = new URLSearchParams(location.search).get('as'); // local testing only; claude.ai passes no query string
@@ -2588,6 +2597,7 @@ async function syncExistingCardsToWall(user) {
   let syncedAny = false;
   for (const m of mine) {
     if (!m.card || !m.card.msg) continue;
+    if (m.card.isPublic === false) continue;
     const wRef = doc(fbDb, 'wallCards', m.id);
     try {
       const wSnap = await getDoc(wRef);
@@ -2637,6 +2647,7 @@ async function loadFbCards(user) {
           from: typeof data.from === 'string' ? data.from : '',
           photo: photos[d.id] || null,
           hasPhoto: Boolean(data.hasPhoto),
+          isPublic: data.isPublic !== false,
           at,
         },
       });
@@ -2662,10 +2673,25 @@ const shortDate = t => t ? new Date(t).toLocaleDateString(undefined, { month: 's
 
 /* ---------- routing ---------- */
 let hashKey = '', hashCardId = '', found = null, tourTpl = SAMPLE.tpl;
+function getSharedCardIdFromLocation() {
+  try {
+    const h = decodeURIComponent((location.hash || '').slice(1));
+    const hm = /^card\/([a-zA-Z0-9_\-]{1,128})(?:[/?].*)?$/.exec(h);
+    if (hm) return hm[1];
+  } catch {}
+  try {
+    const pm = /^\/card\/([a-zA-Z0-9_\-]{1,128})\/?$/.exec(location.pathname || '');
+    if (pm) return pm[1];
+  } catch {}
+  try {
+    const qc = new URLSearchParams(location.search || '').get('card') || '';
+    if (/^[a-zA-Z0-9_\-]{1,128}$/.test(qc)) return qc;
+  } catch {}
+  return '';
+}
 async function readHash() {
   let h = ''; try { h = decodeURIComponent((location.hash || '').slice(1)); } catch {}
-  const cardMatch = /^card\/([a-zA-Z0-9_\-]{1,128})(?:[/?].*)?$/.exec(h);
-  hashCardId = cardMatch ? cardMatch[1] : '';
+  hashCardId = getSharedCardIdFromLocation();
   hashKey = !hashCardId && KEY_RE.test(h) ? h : '';
   found = null;
   if (hashCardId) {
@@ -2807,7 +2833,9 @@ function renderCards() {
       const acts = document.createElement('div'); acts.className = 'crd-actions';
       const pvBtn = document.createElement('button'); pvBtn.type = 'button'; pvBtn.className = 'btn sm pri'; pvBtn.textContent = 'Preview';
       pvBtn.onclick = () => { friendPreview = m.card; route(); };
+      const isPub = m.card.isPublic !== false;
       const shBtn = document.createElement('button'); shBtn.type = 'button'; shBtn.className = 'btn sm'; shBtn.textContent = 'Share';
+      shBtn.disabled = !isPub;
       shBtn.onclick = () => shareCardLink(m, shBtn, li);
       acts.append(pvBtn, shBtn);
       li.append(acts);
@@ -2822,16 +2850,73 @@ function renderCards() {
       if (!del.classList.contains('danger')) { del.classList.add('danger'); del.textContent = 'Tap again to remove'; setTimeout(() => { del.classList.remove('danger'); del.textContent = 'Remove'; }, 4000); return; }
       removeCard(m.id, del);
     });
-    li.append(sub); list.append(li);
+    li.append(sub);
+    if (m.card && cloudMode) {
+      const isPub = m.card.isPublic !== false;
+      const row = document.createElement('div'); row.className = 'crd-share';
+      const meta = document.createElement('div'); meta.className = 'crd-share-meta';
+      const st = document.createElement('strong'); st.textContent = 'Anyone with the link';
+      const sm2 = document.createElement('small'); sm2.textContent = isPub ? 'Public — viewable without signing in' : 'Private — only you can see it';
+      meta.append(st, sm2);
+      const sw = document.createElement('button'); sw.type = 'button'; sw.className = 'sw-toggle';
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', String(isPub));
+      sw.setAttribute('aria-label', 'Allow anyone with the link to view this card');
+      sw.onclick = () => toggleCardPublic(m, sw, sm2, li);
+      row.append(meta, sw);
+      li.append(row);
+    }
+    list.append(li);
   }
   loadPricing();
   if (sel) { showCard(sel.card); setOpen(true, 1.4); }
   $('bar-prev').hidden = !sel; syncToggle(); onSettled = syncToggle;
 }
 function shareUrlFor(m) {
-  return location.origin + location.pathname + '#card/' + encodeURIComponent(m.id);
+  return location.origin + '/#card/' + encodeURIComponent(m.id);
+}
+async function toggleCardPublic(m, sw, statusEl, li) {
+  if (!fbUser || !fbDb || !m || !m.card) return;
+  const next = m.card.isPublic === false;
+  const errEl = $('cards-err'); errEl.hidden = true;
+  sw.disabled = true;
+  const tpl = TEMPLATES.some(t => t.id === m.card.tpl) ? m.card.tpl : 'christmas';
+  const to = (m.card.to || '').trim().slice(0, 40);
+  const msg = (m.card.msg || '').trim().slice(0, 500);
+  const from = (m.card.from || '').trim().slice(0, 40);
+  const hasPhoto = Boolean(m.card.hasPhoto || m.card.photo);
+  const path = 'users/' + fbUser.uid + '/cards/' + m.id;
+  try {
+    await updateDoc(doc(fbDb, 'users', fbUser.uid, 'cards', m.id), { isPublic: next, updatedAt: serverTimestamp() });
+    const wallRef = doc(fbDb, 'wallCards', m.id);
+    if (next) {
+      const wSnap = await getDoc(wallRef);
+      if (wSnap.exists()) {
+        await updateDoc(wallRef, { tpl, to, msg, from, hasPhoto, updatedAt: serverTimestamp() });
+      } else {
+        await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+      }
+    } else {
+      try { await deleteDoc(wallRef); } catch (e) { console.error('Wall card delete skipped:', e); }
+    }
+    m.card.isPublic = next;
+    sw.setAttribute('aria-checked', String(next));
+    if (statusEl) statusEl.textContent = next ? 'Public — viewable without signing in' : 'Private — only you can see it';
+    const shBtn = li && li.querySelector('.crd-actions .btn:not(.pri)');
+    if (shBtn) shBtn.disabled = !next;
+    const oldBox = li && li.querySelector('.linkbox');
+    if (oldBox && !next) oldBox.remove();
+    try { await loadWallCards(); } catch (e) { console.error(e); }
+    toast(next ? 'Anyone with the link can view this card' : 'Link sharing turned off');
+  } catch (error) {
+    errEl.textContent = 'Could not update sharing setting. Please try again.'; errEl.hidden = false;
+    try { handleFirestoreError(error, OperationType.UPDATE, path); } catch {}
+  } finally {
+    sw.disabled = false;
+  }
 }
 async function shareCardLink(m, b, li) {
+  if (m.card && m.card.isPublic === false) return;
   const link = shareUrlFor(m);
   const title = m.card && m.card.to ? 'A holiday card for ' + m.card.to : 'A holiday card for you';
   if (navigator.share) {
@@ -3110,17 +3195,23 @@ $('save').onclick = async () => {
       const ref = doc(fbDb, 'users', fbUser.uid, 'cards', id);
       const wallRef = doc(fbDb, 'wallCards', id);
       if (editId) {
-        await updateDoc(ref, { tpl, to, msg, from, hasPhoto, updatedAt: serverTimestamp() });
+        const existingRow = mine.find(m => m.id === editId);
+        const isPublic = existingRow && existingRow.card ? existingRow.card.isPublic !== false : true;
+        await updateDoc(ref, { tpl, to, msg, from, hasPhoto, isPublic, updatedAt: serverTimestamp() });
         const wSnap = await getDoc(wallRef);
-        if (wSnap.exists()) {
-          await updateDoc(wallRef, { tpl, to, msg, from, hasPhoto, updatedAt: serverTimestamp() });
-        } else {
-          await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+        if (isPublic) {
+          if (wSnap.exists()) {
+            await updateDoc(wallRef, { tpl, to, msg, from, hasPhoto, updatedAt: serverTimestamp() });
+          } else {
+            await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          }
+        } else if (wSnap.exists()) {
+          try { await deleteDoc(wallRef); } catch (e) { console.error('Wall card delete skipped:', e); }
         }
       } else {
-        const payload = { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
+        const payload = { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, isPublic: true, createdAt: serverTimestamp(), updatedAt: serverTimestamp() };
         await setDoc(ref, payload);
-        await setDoc(wallRef, payload);
+        await setDoc(wallRef, { ownerId: fbUser.uid, tpl, to, msg, from, hasPhoto, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
       }
       saveLocalPhoto(fbUser.uid, id, draft.photo || null);
       draft = null; editId = null;
@@ -3540,11 +3631,8 @@ $('wall-open').onclick = () => {
 
 /* ---------- boot ---------- */
 (async () => {
-  try {
-    const initH = decodeURIComponent((location.hash || '').slice(1));
-    const initCardM = /^card\/([a-zA-Z0-9_\-]{1,128})(?:[/?].*)?$/.exec(initH);
-    if (initCardM) { hashCardId = initCardM[1]; mode('recv'); }
-  } catch {}
+  const initCid = getSharedCardIdFromLocation();
+  if (initCid) { hashCardId = initCid; mode('recv'); }
   const libs = renderer ? Promise.all([import('postprocessing'), import('n8ao').catch(() => null)]).catch(() => [null, null]) : Promise.resolve([null, null]);
   try { await Promise.race([Promise.all(['158px "Pinyon Script"', '600 60px Caveat', '600 30px Fraunces', '100px "Abril Fatface"'].map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 3500))]); } catch {}
   if (renderer) {
@@ -3552,7 +3640,7 @@ $('wall-open').onclick = () => {
     try { buildWorld(); try { setupComposer(); } catch (e) { console.warn(e); composer = null; dofFx = null; renderer.toneMapping = THREE.ACESFilmicToneMapping; } new ResizeObserver(resize).observe($('stage')); resize(); requestAnimationFrame(frame); }
     catch (e) { console.error(e); renderer = null; cur = null; flat = true; canvas.hidden = true; }
   } else canvas.hidden = true;
-  showCard(sampleFor(tourTpl));
+  if (!hashCardId) showCard(sampleFor(tourTpl));
   if (window.claude && window.claude.use) {
     const [u, a] = await Promise.all([claude.use('user').catch(() => null), claude.use('artifact').catch(() => null)]);
     art = a; try { owner = !!(u && await u.isOwner()); } catch { owner = false; }

@@ -54,7 +54,7 @@ service cloud.firestore {
 
     function isValidHolidayCard(data, userId) {
       return data.keys().hasAll(['ownerId', 'tpl', 'to', 'msg', 'from', 'hasPhoto', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'tpl', 'to', 'msg', 'from', 'hasPhoto', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'tpl', 'to', 'msg', 'from', 'hasPhoto', 'isPublic', 'createdAt', 'updatedAt'])
         && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
         && data.ownerId.matches('^[a-zA-Z0-9_\\-]+$') && data.ownerId == userId && data.ownerId == request.auth.uid
         && data.tpl is string && data.tpl in ['christmas', 'holidays', 'newyear']
@@ -62,6 +62,7 @@ service cloud.firestore {
         && data.msg is string && data.msg.size() >= 1 && data.msg.size() <= 500
         && data.from is string && data.from.size() <= 40
         && data.hasPhoto is bool
+        && (!('isPublic' in data) || data.isPublic is bool)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -106,7 +107,7 @@ service cloud.firestore {
           && incoming().ownerId == existing().ownerId
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
-          && incoming().diff(existing()).affectedKeys().hasOnly(['tpl', 'to', 'msg', 'from', 'hasPhoto', 'updatedAt']);
+          && incoming().diff(existing()).affectedKeys().hasOnly(['tpl', 'to', 'msg', 'from', 'hasPhoto', 'isPublic', 'updatedAt']);
         allow delete: if isValidId(userId)
           && isValidId(cardId)
           && isOwner(userId)
@@ -156,7 +157,7 @@ service cloud.firestore {
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['tpl', 'to', 'msg', 'from', 'hasPhoto', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['tpl', 'to', 'msg', 'from', 'hasPhoto', 'isPublic', 'updatedAt']);
       allow delete: if isValidId(cardId)
         && isVerified()
         && existing().ownerId == request.auth.uid;

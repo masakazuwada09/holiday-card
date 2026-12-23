@@ -2,7 +2,6 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": ".",
-  "cleanUrls": true,
   "headers": [
     {
       "source": "/(.*)",
@@ -17,10 +16,10 @@
   "rewrites": [
     {
       "source": "/(server\\.js|package\\.json|package-lock\\.json|firestore\\.rules|firebase-blueprint\\.json|security_spec\\.md|eslint\\.config\\.js|vercel\\.json|\\.env|\\.env\\.example)",
-      "destination": "/404"
+      "destination": "/__blocked__"
     },
     {
-      "source": "/((?!api/|firebase-applet-config\\.json$|preview-2\\.jpg$|.*\\.).*)",
+      "source": "/card/:id",
       "destination": "/index.html"
     }
   ]
