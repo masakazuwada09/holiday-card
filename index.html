@@ -281,32 +281,42 @@ body.no-db.m-recv .stagebar{bottom:max(80px,calc(env(safe-area-inset-bottom) + 6
 .wallbtn:hover:not(:disabled){background:linear-gradient(180deg,#9b704a 0%,#775132 100%);filter:brightness(1.04);box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,238,210,.38)}
 .wallbtn:active:not(:disabled){transform:translateY(1px);box-shadow:0 3px 10px rgba(0,0,0,.38),inset 0 2px 4px rgba(32,18,8,.35)}
 .wallbtn svg{flex:none;width:18px;height:18px;display:block}
-.card-hint{position:absolute;right:clamp(14px,3.2vw,42px);top:52%;z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;max-width:168px;padding:6px 4px;color:#f6e6c4;font:600 clamp(22px,2.2vw,29px)/1.05 Caveat,cursive;letter-spacing:.01em;text-align:center;text-shadow:0 2px 10px rgba(0,0,0,.78),0 1px 2px rgba(0,0,0,.92);transform:translateY(-50%) rotate(-4deg);opacity:1;transition:opacity .35s ease,color .18s ease,transform .2s ease;animation:hintFloat 3s ease-in-out infinite;cursor:pointer}
-.card-hint:hover{color:#fff3d6}
+.card-hint{position:absolute;z-index:4;display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;color:#f7e8c8;font:600 clamp(24px,2.5vw,32px)/1.05 Caveat,cursive;letter-spacing:.01em;text-align:center;text-shadow:0 2px 12px rgba(0,0,0,.84),0 1px 3px rgba(0,0,0,.94);opacity:1;transition:opacity .55s ease,transform .55s ease,color .18s ease;cursor:pointer}
+.card-hint:hover{color:#fff5dc}
 .card-hint:focus-visible{outline:2px solid var(--gold);outline-offset:6px;border-radius:10px}
-.card-hint.is-hide{opacity:0;pointer-events:none;animation:none}
+.card-hint.is-hide{opacity:0;pointer-events:none}
 .card-hint span{display:block;text-wrap:balance}
-.card-hint svg{width:clamp(74px,8vw,108px);height:auto;overflow:visible;filter:drop-shadow(0 2px 6px rgba(0,0,0,.72));margin-top:-2px;transform:translateX(-12px)}
-@keyframes hintFloat{
-  0%,100%{transform:translateY(-50%) translateX(0) rotate(-4deg)}
-  50%{transform:translateY(calc(-50% - 7px)) translateX(-5px) rotate(-2.5deg)}
+.card-hint svg{height:auto;overflow:visible;filter:drop-shadow(0 3px 8px rgba(0,0,0,.78))}
+.card-hint-open{left:50%;top:clamp(108px,19vh,168px);max-width:220px;transform:translateX(-50%) rotate(-2deg);animation:hintFloatTop 2.8s ease-in-out infinite}
+.card-hint-open svg{width:clamp(54px,6vw,74px);margin-top:2px}
+.card-hint-open.is-hide{transform:translateX(-50%) translateY(-8px) rotate(-2deg)}
+.card-hint-close{left:clamp(18px,5.5vw,78px);top:clamp(74px,13vh,118px);max-width:190px;align-items:flex-start;text-align:left;transform:rotate(-4deg);animation:hintFloatLeft 3s ease-in-out infinite}
+.card-hint-close svg{width:clamp(84px,9vw,116px);margin-top:-2px;margin-left:18px}
+.card-hint-close.is-hide{transform:translateY(-8px) rotate(-4deg)}
+@keyframes hintFloatTop{
+  0%,100%{transform:translateX(-50%) translateY(0) rotate(-2deg)}
+  50%{transform:translateX(-50%) translateY(-8px) rotate(-1deg)}
+}
+@keyframes hintFloatLeft{
+  0%,100%{transform:translateY(0) rotate(-4deg)}
+  50%{transform:translateY(-7px) rotate(-2.5deg)}
 }
 @media (max-width:720px){
-  .card-hint{right:12px;top:auto;bottom:max(20px,env(safe-area-inset-bottom));max-width:132px;font-size:21px;transform:rotate(-3deg)}
-  .card-hint svg{width:64px;transform:translateX(-6px)}
-  @keyframes hintFloat{
-    0%,100%{transform:translateY(0) translateX(0) rotate(-3deg)}
-    50%{transform:translateY(-5px) translateX(-4px) rotate(-1.5deg)}
-  }
+  .card-hint{font-size:22px}
+  .card-hint-open{top:clamp(104px,18vh,148px);max-width:180px}
+  .card-hint-open svg{width:50px}
+  .card-hint-close{left:14px;top:72px;max-width:150px}
+  .card-hint-close svg{width:76px;margin-left:12px}
 }
-@media (prefers-reduced-motion:reduce){.card-hint{animation:none}}
+@media (prefers-reduced-motion:reduce){.card-hint{animation:none!important}}
 </style></head><body>
 <template id="tpl">
 <div class="layout">
   <div id="stage">
     <canvas id="gl" aria-label="A 3D holiday card"></canvas>
     <button class="btn wallbtn" id="wall-open" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg><span>Go to Card Wall</span></button>
-    <button class="card-hint is-hide" id="card-hint" type="button" aria-label="Close the card here"><span id="card-hint-text">Close The Card Here</span><svg viewBox="0 0 116 58" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M108 10 C 90 20, 62 31, 14 34"></path><path d="M29 21 C 22 28, 15 32, 10 34 C 16 37, 23 42, 30 49"></path></svg></button>
+    <button class="card-hint card-hint-open is-hide" id="card-hint-open" type="button" aria-label="Click to view the card"><span>Click to view</span><svg viewBox="0 0 74 78" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M36 6 C 42 22, 39 43, 35 64"></path><path d="M16 48 C 23 56, 29 63, 35 69 C 42 62, 49 55, 57 48"></path></svg></button>
+    <button class="card-hint card-hint-close is-hide" id="card-hint-close" type="button" aria-label="Close the card here"><span>Close The Card Here</span><svg viewBox="0 0 120 76" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 10 C 32 34, 64 51, 102 58"></path><path d="M84 40 C 92 48, 100 54, 108 59 C 98 63, 89 66, 78 69"></path></svg></button>
     <div class="taphint" id="taphint" aria-hidden="true">Tap the note, or anything in the card</div>
     <div id="flat" hidden=""></div>
     <div id="loading">Setting the scene…</div>
@@ -2293,20 +2303,14 @@ function step(now, dt, t) {
 }
 let lastHintState = '';
 function syncCardHint() {
-  const el = $('card-hint'), tx = $('card-hint-text');
-  if (!el || !tx) return;
+  const openEl = $('card-hint-open'), closeEl = $('card-hint-close');
+  if (!openEl || !closeEl) return;
   const ready = $('loading').classList.contains('gone') && !$('stage').hidden && !noteGoal && (!renderer || !!cur);
   const state = !ready ? 'hide' : ((renderer && cur ? openP > .5 : flatOpen) ? 'open' : 'closed');
   if (state === lastHintState) return;
   lastHintState = state;
-  el.classList.toggle('is-hide', state === 'hide');
-  if (state === 'open') {
-    tx.textContent = 'Close The Card Here';
-    el.setAttribute('aria-label', 'Close the card');
-  } else if (state === 'closed') {
-    tx.textContent = 'Click to view';
-    el.setAttribute('aria-label', 'Click to view the card');
-  }
+  openEl.classList.toggle('is-hide', state !== 'closed');
+  closeEl.classList.toggle('is-hide', state !== 'open');
 }
 let onSettled = () => {};
 if (location.hostname === 'localhost') window.__hc = { get scenes() { return [...SCENES.keys()]; }, get openP() { return openP; }, get tween() { return tween; }, get poses() { return poses; }, get frames() { return frames; }, get composer() { return !!composer; }, get cur() { return cur; }, get pops() { return pops.map(q => q.o.name || q.o.type); }, reduce, build: () => buildDoc(STATE), set: v => { openP = v; tween = null; }, run: (sec, t0 = performance.now()) => { step.skipRender = true; let n = Math.round(sec * 30), now = t0, t = clock.elapsedTime; for (let i = 0; i < n; i++) { now += 1000 / 30; t += 1 / 30; step(now, 1 / 30, t); } step.skipRender = false; clock.elapsedTime = t; return openP; } };
@@ -2366,10 +2370,8 @@ function renderFlat() {
   f.append(d);
 }
 function setOpen(v, dur) { if (!v) noteView(false); if (renderer && cur) animateTo(v ? 1 : 0, dur); else { flatOpen = v; if (floorP) renderFlat(); onSettled(); } syncCardHint(); }
-$('card-hint').onclick = () => {
-  const isOpen = renderer && cur ? openP > .5 : flatOpen;
-  setOpen(!isOpen, isOpen ? 1.4 : 1.2);
-};
+$('card-hint-open').onclick = () => setOpen(true, 1.2);
+$('card-hint-close').onclick = () => setOpen(false, 1.4);
 
 /* ---------- views ---------- */
 let owner = false, art = null, draft = null, friendPreview = null, tourTimer = null;
